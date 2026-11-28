@@ -1,115 +1,115 @@
+import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import ContactForm from "./ContactForm";
-import { getTranslations, getLocale } from "next-intl/server";
-import { TEXT_LINK_CLASSNAME } from "@/lib/textLinkClassName";
+import ContactBody from "./ContactBody";
+import { getLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/siteUrl";
+import { ORGANIZATION_ID } from "@/lib/siteSchema";
+import { CONTACT, parseContactSubject } from "@/content/contact";
+import { fr } from "@/lib/frTypography";
+import { safeJsonLd } from "@/lib/jsonLd";
+
+// Refonte du 2026-11-29 : page plus humaine, qui oriente chaque visiteur vers la bonne réponse avant qu'il écrive
+// (bloc « Avant d'écrire » selon le sujet) et un formulaire plus court. Textes FR et EN dans content/contact.ts.
+// `?sujet=voyageur|proprio|idee|media` présélectionne le sujet (liens de la FAQ proprios, etc.).
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   const isEn = locale === "en";
+  const { meta } = CONTACT[isEn ? "en" : "fr"];
   const canonical = isEn ? "/en/contact" : "/contact";
-  const title = isEn ? "Contact us" : "Nous contacter";
-  const description = isEn
-    ? "Contact the Kabanalouer team. We're here to help, whether you're a traveler or a cabin owner."
-    : "Contactez l'équipe Kabanalouer. Nous sommes là pour vous aider, que vous soyez voyageur ou propriétaire de chalet.";
   return {
-    title,
-    description,
+    // Le titre est déjà complet (avec la marque) : on évite le doublon du gabarit « | Kabanalouer »
+    title: { absolute: meta.title },
+    description: meta.description,
     alternates: {
       canonical,
       languages: { fr: "/contact", en: "/en/contact", "x-default": "/contact" },
     },
     openGraph: {
-      title,
-      description,
+      title: meta.title,
+      description: meta.description,
       url: canonical,
+      siteName: "Kabanalouer",
+      locale: isEn ? "en_CA" : "fr_CA",
+      type: "website",
       images: [{ url: `${SITE_URL}/images/og-default.jpg`, width: 1200, height: 630 }],
     },
+    twitter: { card: "summary_large_image", title: meta.title, description: meta.description, images: [`${SITE_URL}/images/og-default.jpg`] },
   };
 }
 
-export default async function ContactPage() {
-  const t = await getTranslations("contact");
+// L'Organization (nom, logo, fondateur) est déclarée dans app/layout.tsx ; on la complète ici par son @id avec le point de contact.
+function contactJsonLd(isEn: boolean) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ContactPage",
+        url: `${SITE_URL}${isEn ? "/en/contact" : "/contact"}`,
+        name: isEn ? "Contact us" : "Nous contacter",
+        inLanguage: isEn ? "en-CA" : "fr-CA",
+        about: { "@id": ORGANIZATION_ID },
+      },
+      {
+        "@type": "Organization",
+        "@id": ORGANIZATION_ID,
+        name: "Kabanalouer",
+        url: SITE_URL,
+        contactPoint: {
+          "@type": "ContactPoint",
+          email: "info@kabanalouer.ca",
+          contactType: "customer support",
+          availableLanguage: ["fr", "en"],
+          hoursAvailable: {
+            "@type": "OpeningHoursSpecification",
+            dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+            opens: "09:00",
+            closes: "17:00",
+          },
+        },
+      },
+    ],
+  };
+}
+
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ sujet?: string | string[] }> }) {
+  const [locale, sp] = await Promise.all([getLocale(), searchParams]);
+  const isEn = locale === "en";
+  const c = CONTACT[isEn ? "en" : "fr"];
+  const tx = (s: string) => (isEn ? s : fr(s));
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-screen flex-col">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(contactJsonLd(isEn)) }} />
       <Navbar />
       <main className="flex flex-1 flex-col">
-
-      {/* ── Hero ── */}
-      <section className="bg-[#F8FAF9] border-b border-[#ebebeb] py-12 md:py-20">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
-          <div className="inline-flex items-center gap-2 bg-primary/10 text-primary text-sm font-semibold px-4 py-1.5 rounded-full mb-6">
-            {t("heroBadge")}
-          </div>
-          <h1 className="text-4xl md:text-5xl font-bold text-charcoal-800 mb-5 leading-tight">
-            {t("heroH1")}
-          </h1>
-          <p className="text-lg text-charcoal-500 max-w-md mx-auto">
-            {t("heroSubtitlePre")}{" "}
-            <strong className="text-charcoal-700">{t("heroSubtitleStrong")}</strong>.
-          </p>
-        </div>
-      </section>
-
-      {/* ── Form + Info ── */}
-      <section className="py-12 md:py-20 bg-white">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-12">
-
-            {/* Left — Form */}
-            <div className="lg:col-span-3">
-              <h2 className="text-heading-2 font-bold text-charcoal-800 mb-6">
-                {t("formSectionTitle")}
-              </h2>
-              <ContactForm />
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-[clamp(40px,5vw,64px)] px-[clamp(20px,4vw,48px)] pb-[clamp(64px,8vw,104px)] pt-[clamp(48px,7vw,88px)]">
+          {/* ── 1.1 En-tête ── */}
+          <header className="grid items-end gap-8 min-[900px]:grid-cols-[minmax(0,1fr)_auto] min-[900px]:gap-[clamp(32px,5vw,64px)]">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary">{tx(c.header.eyebrow)}</p>
+              <h1 className="mt-4 max-w-[16ch] text-balance text-[length:clamp(40px,6vw,76px)] font-extrabold leading-[.98] tracking-[var(--tracking-display)] text-charcoal-800">
+                {tx(c.header.h1)}
+              </h1>
+              <p className="mt-5 max-w-[48ch] text-pretty text-[length:clamp(17px,1.6vw,19px)] leading-[1.55] text-[var(--fg-2)]">{tx(c.header.sub)}</p>
             </div>
-
-            {/* Right — Info */}
-            <div className="lg:col-span-2 space-y-8">
-
-              <div>
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
-                    </svg>
-                  </div>
-                  <h3 className="font-semibold text-charcoal-800">{t("infoEmailLabel")}</h3>
-                </div>
-                <a
-                  href="mailto:info@kabanalouer.ca"
-                  className={`text-sm ${TEXT_LINK_CLASSNAME}`}
-                >
-                  info@kabanalouer.ca
-                </a>
+            <figure className="flex max-w-[460px] items-center gap-4 rounded-[var(--radius-xl)] bg-[var(--bg-surface-alt)] px-5 py-4">
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full">
+                <Image src="/images/a-propos/simon-lemay-portrait.webp" alt="Simon Lemay" fill sizes="64px" className="object-cover object-[50%_20%]" />
               </div>
+              <figcaption>
+                <p className="text-base font-bold text-charcoal-800">{tx(c.header.founder)}</p>
+                <blockquote className="mt-1 text-sm leading-[1.5] text-[var(--fg-2)]">«&nbsp;{tx(c.header.quote)}&nbsp;»</blockquote>
+              </figcaption>
+            </figure>
+          </header>
 
-              <div>
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
-                    </svg>
-                  </div>
-                  <h3 className="font-semibold text-charcoal-800">{t("infoHoursLabel")}</h3>
-                </div>
-                <p className="text-sm text-charcoal-600 leading-relaxed">
-                  {t("infoHoursLine1")}<br />
-                  {t("infoHoursLine2")}
-                </p>
-              </div>
-
-
-            </div>
-          </div>
+          {/* ── 1.2 Corps : aide + coordonnées, formulaire ── */}
+          <ContactBody initialSubject={parseContactSubject(sp.sujet)} />
         </div>
-      </section>
-
       </main>
-
       <Footer />
     </div>
   );

@@ -273,3 +273,8 @@ body {
   }
   .show-rail > * { flex: none; }
 }
+
+/* Page Nous contacter : le bloc « Avant d'écrire » apparaît en fondu (150 ms) au changement de sujet ; aucune animation si le visiteur la réduit */
+@keyframes contact-fade { from { opacity: 0; } to { opacity: 1; } }
+.contact-fade { animation: contact-fade 150ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .contact-fade { animation: none; } }

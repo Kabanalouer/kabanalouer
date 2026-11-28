@@ -173,7 +173,7 @@ export default async function FaqHotesPage() {
           <p className="text-charcoal-500 mb-8">{t("ctaSubtitle")}</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
-              href={localePath("/contact", locale)}
+              href={localePath("/contact?sujet=proprio", locale)}
               className="inline-flex items-center justify-center bg-action text-white font-bold px-8 py-4 rounded-full hover:bg-action-hover transition-colors"
             >
               {t("ctaContact")}

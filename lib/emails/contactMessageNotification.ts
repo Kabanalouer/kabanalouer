@@ -23,11 +23,14 @@ export async function sendContactMessageNotification({
   name,
   email,
   message,
+  tag,
   lang = "fr",
 }: {
   name: string;
   email: string;
   message: string;
+  // Sujet choisi par le visiteur (« Proprio », « Voyageur »…), en tête de l'objet : « [Proprio] Votre message à Kabanalouer »
+  tag?: string;
   lang?: "fr" | "en";
 }): Promise<{ error: Error | null }> {
   const resend = new Resend(process.env.RESEND_API_KEY!);
@@ -35,7 +38,7 @@ export async function sendContactMessageNotification({
     from: `"${displayName(name)} via Kabanalouer" <${FROM_ADDRESS}>`,
     to: [INBOX],
     replyTo: email,
-    subject: lang === "en" ? "Your message to Kabanalouer" : "Votre message à Kabanalouer",
+    subject: `${tag ? `[${tag}] ` : ""}${lang === "en" ? "Your message to Kabanalouer" : "Votre message à Kabanalouer"}`,
     text: message,
   });
 

@@ -2,6 +2,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { sendContactMessageNotification } from "@/lib/emails/contactMessageNotification";
+import { CONTACT_SUBJECTS, SUBJECT_TAG, type ContactSubject } from "@/content/contact";
 
 export type ContactFormState =
   | { status: "idle" }
@@ -12,25 +13,32 @@ export async function submitContactForm(
   _prev: ContactFormState,
   formData: FormData
 ): Promise<ContactFormState> {
-  const firstName = (formData.get("first_name") as string | null)?.trim() ?? "";
-  const lastName = (formData.get("last_name") as string | null)?.trim() ?? "";
-  const name = `${firstName} ${lastName}`.trim();
+  const name = ((formData.get("name") as string | null) ?? "").replace(/\s+/g, " ").trim();
   const email = (formData.get("email") as string | null)?.trim() ?? "";
-  // Le formulaire n'a plus de champ Sujet ; la colonne reste NOT NULL en base.
-  const subject = "Formulaire de contact";
   const message = (formData.get("message") as string | null)?.trim() ?? "";
+  // Sujet choisi (liste fermée : une autre valeur est ignorée), lien du chalet (proprio seulement), et pour « Une idée ou
+  // un problème » la page précédente et le type d'appareil, posés par le formulaire dans des champs cachés.
+  const rawSubject = (formData.get("subject") as string | null) ?? "";
+  const subjectKey: ContactSubject = (CONTACT_SUBJECTS as string[]).includes(rawSubject) ? (rawSubject as ContactSubject) : "voyageur";
+  const chalet = subjectKey === "proprio" ? ((formData.get("chalet") as string | null) ?? "").trim() : "";
+  const referrer = subjectKey === "idee" ? ((formData.get("referrer") as string | null) ?? "").trim() : "";
+  const deviceRaw = subjectKey === "idee" ? ((formData.get("device") as string | null) ?? "") : "";
+  const device = deviceRaw === "mobile" ? "mobile" : deviceRaw === "ordinateur" ? "ordinateur" : "";
   // Champ caché posé par ContactForm (langue de la page).
   const isEn = formData.get("locale") === "en";
 
   // Piège à robots rempli : on fait comme si tout allait bien, sans rien enregistrer
   if ((formData.get("website") as string | null)?.trim()) return { status: "success" };
 
-  if (firstName.length > 80 || lastName.length > 80 || email.length > 254) {
+  if (name.length > 160 || email.length > 254 || chalet.length > 300 || referrer.length > 500) {
     return { status: "error", message: isEn ? "One of the fields is too long." : "Un des champs est trop long." };
   }
 
-  if (!firstName || !lastName || !email || !message) {
-    return { status: "error", message: isEn ? "All fields are required." : "Tous les champs sont obligatoires." };
+  if (!name || !email || message.length < 10) {
+    return {
+      status: "error",
+      message: isEn ? "Please fill in your name, your email and a message of at least 10 characters." : "Indiquez votre nom, votre courriel et un message d'au moins 10 caractères.",
+    };
   }
 
   if (message.length > 5000) {
@@ -41,6 +49,15 @@ export async function submitContactForm(
   if (!emailRegex.test(email)) {
     return { status: "error", message: isEn ? "Invalid email address." : "Adresse courriel invalide." };
   }
+
+  // Précisions ajoutées sous le message (courriel reçu par l'équipe et message gardé en base)
+  const details = [
+    chalet ? `Chalet : ${chalet}` : "",
+    referrer ? `Page précédente : ${referrer}` : "",
+    device ? `Appareil : ${device}` : "",
+  ].filter(Boolean);
+  const fullMessage = details.length ? `${message}\n\n—\n${details.join("\n")}` : message;
+  const subject = `Formulaire de contact : ${SUBJECT_TAG[subjectKey]}`;
 
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -60,7 +77,7 @@ export async function submitContactForm(
 
   const { error } = await supabase
     .from("contact_messages")
-    .insert({ name, email, subject, message });
+    .insert({ name, email, subject, message: fullMessage });
 
   if (error) {
     console.error("contact_messages insert error:", error.message);
@@ -70,7 +87,7 @@ export async function submitContactForm(
   // Notification à l'admin — ne doit jamais faire échouer la soumission du
   // formulaire si Resend est indisponible (le message est déjà en base).
   try {
-    const { error: emailError } = await sendContactMessageNotification({ name, email, message, lang: isEn ? "en" : "fr" });
+    const { error: emailError } = await sendContactMessageNotification({ name, email, message: fullMessage, tag: SUBJECT_TAG[subjectKey], lang: isEn ? "en" : "fr" });
     if (emailError) {
       console.error("sendContactMessageNotification error:", emailError.message);
     }
