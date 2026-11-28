@@ -675,6 +675,13 @@ export function yearRoundKnownEnough(stats: ThemeStats): boolean {
 // or : au moins un de ces motifs d'équipement (JSON de confinement) ; capMin / capMax : voyageurs ; dogs : chiens acceptés.
 export interface FilterQuery { reducedMobility?: boolean; contains?: Record<string, string[]>; or?: object[][]; orAlso?: object[][]; regionIn?: string[]; capMin?: number; capMax?: number; dogs?: boolean; eq?: Record<string, string>; gte?: Record<string, number> }
 export const THEME_FILTER_QUERY: Record<string, Record<string, FilterQuery>> = {
+  // Page « pas cher » : le prix et les promos se filtrent en code (lib/dealsStats.ts, lib/searchListings.ts)
+  "pas-cher": {
+    moins125: {},
+    groupe: {},
+    spa: { or: [[{ id: "spa" }]] },
+    chiens: { dogs: true },
+  },
   "bord-de-l-eau": {
     direct: { or: [[{ id: "bord-eau" }]] },
     lake: { or: [[{ id: "acces-lac" }]] },

@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ListingForMap } from "@/components/chalets/ChaletsMapLayout";
 import { normalizePhotos } from "@/lib/photo";
 import { getAmenityLabels, type AmenityValue } from "@/lib/amenities-catalog";
-import { PROMO_DISPLAY_COLUMNS, visiblePromoFilter } from "@/lib/promoLabel";
+import { PROMO_DISPLAY_COLUMNS, promoFamily, visiblePromoFilter, type PromoDisplay } from "@/lib/promoLabel";
+import { DEALS_PROMO_SUBS, DEALS_SITE_SUB_PREFIX, dealsRowMatches } from "@/lib/dealsStats";
 import { PAGE_SIZE } from "@/lib/searchPaging";
 import { THEME_AMENITY_IDS, THEME_CODE_BASE, THEME_CODE_FILTERS, THEME_FILTER_QUERY } from "@/lib/themeStats";
 
@@ -195,7 +196,33 @@ export async function searchListings(
   // Règles du thème qui comparent des nombres (ex. 50 Mbps) : appliquées en code sur les équipements
   const codeBase = f.theme ? THEME_CODE_BASE[f.theme] : undefined;
   const codeSub = f.theme && f.sub ? THEME_CODE_FILTERS[f.theme]?.[f.sub] : undefined;
-  const filterByCode = !!(codeBase || codeSub);
+  // Page « pas cher » : prix (par nuit ou par personne) et promos, appliqués en code sur les lignes lues (lib/dealsStats.ts)
+  const dealsMode = f.theme === "pas-cher";
+  const dealsPromoSub = dealsMode && !!f.sub && ((DEALS_PROMO_SUBS as readonly string[]).includes(f.sub) || f.sub.startsWith(DEALS_SITE_SUB_PREFIX));
+  const dealsPromos = new Map<string, PromoDisplay>();
+  if (dealsPromoSub) {
+    const { data: pr } = await supabase
+      .from("promotions")
+      .select(`listing_id, created_at, ${PROMO_DISPLAY_COLUMNS}`)
+      .eq("is_active", true)
+      .or(visiblePromoFilter(new Date().toISOString().split("T")[0]))
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    for (const p of pr ?? []) if (!dealsPromos.has(p.listing_id as string)) dealsPromos.set(p.listing_id as string, p as unknown as PromoDisplay);
+  }
+  const dealsMatches = (r: Row): boolean => {
+    if (!dealsPromoSub) return dealsRowMatches(r, f.sub);
+    const p = dealsPromos.get(r.id as string);
+    if (!p) return false;
+    if (f.sub === "nuit-gratuite") return promoFamily(p.type) === "nuit-gratuite";
+    if (f.sub === "derniere-minute") return promoFamily(p.type) === "derniere-minute";
+    if (f.sub?.startsWith(DEALS_SITE_SUB_PREFIX)) {
+      const [site, end, value] = f.sub.slice(DEALS_SITE_SUB_PREFIX.length).split("|");
+      return r.site_name === site && (p.end_date ?? "") === (end ?? "") && (value === undefined || String(p.value) === value);
+    }
+    return true;
+  };
+  const filterByCode = !!(codeBase || codeSub || dealsMode);
 
   let pageRows: Row[] = [];
   let pins: ListingForMap[] = [];
@@ -215,6 +242,7 @@ export async function searchListings(
       }
       if (codeBase && !codeBase(r.amenities)) return false;
       if (codeSub && !codeSub(r.amenities)) return false;
+      if (dealsMode && !dealsMatches(r)) return false;
       return true;
     });
     total = kept.length;

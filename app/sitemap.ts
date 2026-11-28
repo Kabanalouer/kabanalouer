@@ -6,8 +6,10 @@ import { buildListingPath } from "@/lib/listingUrl";
 import { SITE_URL } from "@/lib/siteUrl";
 import { DOG_FRIENDLY_PATH_EN, DOG_FRIENDLY_PATH_FR } from "@/lib/dogPolicy";
 import { ACCESSIBLE_PATH_EN, ACCESSIBLE_PATH_FR } from "@/lib/accessibility";
-import { DEALS_PATH_EN, DEALS_PATH_FR, MIN_DEAL_LISTINGS_FOR_INDEX } from "@/lib/promoLabel";
-import { countDealListings } from "@/app/chalets/[...segments]/_components/DealsLanding";
+import { DEALS_PATH_EN, DEALS_PATH_FR } from "@/lib/promoLabel";
+import { indexableDealsRegions, dealsPath } from "@/lib/dealsRouting";
+import { getDealsData } from "@/lib/dealsData";
+import { computeDealsStats } from "@/lib/dealsStats";
 import { AMENITY_LANDINGS, countAmenityLandingsWith } from "@/lib/amenityLandings";
 import { createClient } from "@supabase/supabase-js";
 import { getThemeLinkVisibility } from "@/lib/themeLinks";
@@ -185,12 +187,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       );
     }
 
-    // Page « chalets pas chers » : dans le sitemap seulement si assez de chalets en promo
-    if ((await countDealListings()) >= MIN_DEAL_LISTINGS_FOR_INDEX) {
+    // Page « chalets pas chers » : dans le sitemap seulement s'il y a au moins 3 chalets à petit prix ; pages région : 3 chalets et 2 exploitants
+    const dealsData = await getDealsData();
+    if (computeDealsStats(dealsData.rows, dealsData.updatedAt).nAbordables >= 3) {
       themePages.push(
         { url: `${BASE}${DEALS_PATH_FR}`, lastModified: latestListingChange, changeFrequency: "daily" as const, priority: 0.8 },
         { url: `${BASE}${DEALS_PATH_EN}`, lastModified: latestListingChange, changeFrequency: "daily" as const, priority: 0.8 },
       );
+      for (const d of await indexableDealsRegions()) {
+        themePages.push(
+          { url: `${BASE}${dealsPath(d.region, "fr")}`, lastModified: latestListingChange, changeFrequency: "daily" as const, priority: 0.7 },
+          { url: `${BASE}${dealsPath(d.region, "en")}`, lastModified: latestListingChange, changeFrequency: "daily" as const, priority: 0.7 },
+        );
+      }
     }
 
     // Pages région × type et ville × type (lib/comboLandings.ts) : seulement

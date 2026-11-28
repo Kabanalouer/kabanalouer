@@ -23,6 +23,7 @@ Rules:
 - Keep markdown links "[text](url)": translate the text, never change the url.
 - "chalet" → "cabin"; "propriétaire" and "proprio" → "owner"; "voyageurs" → "guests"; "frais de service" → "service fees"; "Québec" (the province) → "Quebec"; "région de Québec" → "Quebec City region"; "Kabanalouer", "Kéroul", "Starlink", "J1772", "Tesla", "Mbps" stay unchanged.
 - Region names: ${GLOSSARY}. Place names (cities, lakes, villages) stay unchanged.
+- Region names take no article except where the glossary has one ("Lanaudière", never "the Lanaudière"; "the Laurentians").
 - "rivière" → "river"; "fleuve" → "the St. Lawrence" (or "large river" if not about Quebec); "lac, rivière ou fleuve" → "lake, river or St. Lawrence". Never repeat the same word twice in a list.
 - "Louer un chalet" → "Rent a cabin". Headings stay headings (no final period added). Questions stay questions.
 - A string that is only a name, a number, a symbol or already English is returned unchanged.`;
@@ -66,7 +67,7 @@ async function translateChunk(strings: string[]): Promise<string[]> {
   return fixed;
 }
 
-const cachedChunk = unstable_cache(translateChunk, ["theme-en-v3"], { revalidate: REVALIDATE_SECONDS });
+const cachedChunk = unstable_cache(translateChunk, ["theme-en-v4"], { revalidate: REVALIDATE_SECONDS });
 
 // Apostrophes typographiques, comme sur le reste du site
 const polish = (s: string) => s.replace(/'/g, "’");

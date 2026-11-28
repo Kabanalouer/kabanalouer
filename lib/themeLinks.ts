@@ -56,13 +56,16 @@ async function computeThemeLinkVisibility(): Promise<ThemeLinkVisibility> {
     { auth: { persistSession: false } }
   );
 
-  const [dogs, accessible, regionRows, dealCount] = await Promise.all([
+  const [dogs, accessible, regionRows, dealCount, cheapCount] = await Promise.all([
     supabase.from("listings").select("id", { count: "exact", head: true })
       .eq("is_published", true).eq("dogs_allowed", true),
     supabase.from("listings").select("id", { count: "exact", head: true })
       .eq("is_published", true).eq("reduced_mobility", true),
     supabase.from("listings").select("region, amenities").eq("is_published", true),
     countDealListingsWith(supabase),
+    // Page « pas cher » : liée dès qu'il y a des chalets à petit prix (prix par nuit au plus 150 $, prix affiché), même sans promo
+    supabase.from("listings").select("id", { count: "exact", head: true })
+      .eq("is_published", true).eq("price_on_request", false).gt("price_low", 0).lte("price_low", 150),
   ]);
 
   const activeRegions = new Set(
@@ -78,7 +81,7 @@ async function computeThemeLinkVisibility(): Promise<ThemeLinkVisibility> {
   ) as Record<AmenityLandingKey, boolean>;
 
   return {
-    deals: dealCount >= MIN_DEAL_LISTINGS_FOR_INDEX,
+    deals: dealCount >= MIN_DEAL_LISTINGS_FOR_INDEX || (cheapCount.count ?? 0) >= MIN_CHALETS_FOR_LINK,
     dogFriendly: (dogs.count ?? 0) >= MIN_CHALETS_FOR_LINK,
     accessible: (accessible.count ?? 0) >= MIN_CHALETS_FOR_LINK,
     regions: activeRegions.size >= MIN_REGIONS_FOR_LINK,

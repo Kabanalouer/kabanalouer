@@ -30,6 +30,8 @@ import { MIN_LISTINGS_FOR_COMBO, isThemeFirstKey, comboPath, getComboIndex, getC
 import type { RegionConfig } from "@/lib/regions";
 import { getLocale } from "next-intl/server";
 import ThemeLandingPage from "./_components/ThemeLandingPage";
+import PasCherLanding from "./_components/PasCherLanding";
+import { resolveDealsTarget, buildDealsMetadata } from "@/lib/dealsRouting";
 import { resolveThemeTarget, buildThemeMetadata } from "@/lib/themeRouting";
 
 // SEO : une région sans chalet actif publié est du contenu quasi vide/dupliqué
@@ -62,7 +64,7 @@ const DEFAULT_PHOTO =
 // - 3 segments : région/ville/nom-du-chalet (fiche canonique).
 interface Props {
   params: Promise<{ segments: string[] }>;
-  searchParams: Promise<{ checkin?: string; checkout?: string; capacity?: string; dogs?: string; preview?: string; acces?: string; filtre?: string }>;
+  searchParams: Promise<{ checkin?: string; checkout?: string; capacity?: string; dogs?: string; preview?: string; type?: string; acces?: string; filtre?: string }>;
 }
 
 type SearchParams = { checkin?: string; checkout?: string; capacity?: string; dogs?: string; preview?: string; type?: string; acces?: string; filtre?: string };
@@ -165,10 +167,23 @@ export async function generateStaticParams() {
   return getRegionSlugs().map((s) => ({ segments: [s] }));
 }
 
+// Anciennes pastilles de /chalets/pas-cher?type=… vers les nouvelles (?filtre=…)
+const DEALS_TYPE_ALIAS: Record<string, string> = {
+  rabais: "promo", discounts: "promo",
+  "nuit-gratuite": "nuit-gratuite", "free-night": "nuit-gratuite",
+  "derniere-minute": "derniere-minute", "last-minute": "derniere-minute",
+};
+
 export async function generateMetadata({ params }: Props) {
   const { segments } = await params;
   const locale = await getLocale();
   const isEn = locale === "en";
+
+  // Page « pas cher » (FR et EN) : /chalets/pas-cher[/région] · /en/cabins/deals[/région]
+  {
+    const dealsScope = await resolveDealsTarget(segments, locale);
+    if (dealsScope && dealsScope !== "not-found") return buildDealsMetadata(dealsScope, locale);
+  }
 
   // Pages thème (gabarit ThemeLandingPage, FR et EN) : /chalets/bord-de-l-eau[/région[/ville]] · /en/cabins/waterfront[/région[/ville]]
   {
@@ -435,6 +450,12 @@ export default async function ChaletPage({ params, searchParams }: Props) {
   const { segments } = await params;
   const [locale, sp] = await Promise.all([getLocale(), searchParams]);
   const isEn = locale === "en";
+
+  {
+    const dealsScope = await resolveDealsTarget(segments, locale);
+    if (dealsScope === "not-found") notFound();
+    if (dealsScope) return <PasCherLanding scope={dealsScope} filtre={sp.filtre ?? DEALS_TYPE_ALIAS[sp.type ?? ""]} locale={locale} />;
+  }
 
   {
     const themeScope = await resolveThemeTarget(segments, locale);

@@ -45,6 +45,7 @@ const SUB_PILL: Record<string, Record<string, string>> = {
   "table-de-billard": { spa: "spa", eau: "bord-eau", chiens: "dogs" },
   "borne-de-recharge": { spa: "spa", chiens: "dogs" },
   teletravail: { spa: "spa", eau: "bord-eau", chiens: "dogs" },
+  "pas-cher": { spa: "spa", chiens: "dogs" },
 };
 
 const PILL =

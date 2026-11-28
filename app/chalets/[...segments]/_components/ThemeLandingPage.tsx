@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ListingCard, { type Listing } from "@/components/ListingCard";
@@ -24,11 +25,11 @@ import { getRegionContent } from "@/content/regions";
 // Gabarit unique des pages thème (national, thème × région, thème × ville) : /chalets/bord-de-l-eau…
 // Tout le contenu est rendu côté serveur. Seules les 24 fiches affichées sont chargées dans la page.
 
-const WRAP = "mx-auto w-full max-w-[1360px] px-[clamp(16px,4vw,56px)]";
+export const WRAP = "mx-auto w-full max-w-[1360px] px-[clamp(16px,4vw,56px)]";
 const HOME_DISTANCE_KM = { lat: 45.5017, lng: -73.5673 }; // Montréal
-const CHIP = "flex-none whitespace-nowrap rounded-[var(--radius-pill)] px-4 py-[9px] min-h-11 sm:min-h-10 inline-flex items-center text-sm font-semibold transition-colors";
-const CHIP_IDLE = "border border-[var(--border-2)] bg-white text-[var(--fg-1)] hover:border-charcoal-400";
-const CHIP_ACTIVE = "border border-[var(--fg-1)] bg-[var(--fg-1)] text-white";
+export const CHIP = "flex-none whitespace-nowrap rounded-[var(--radius-pill)] px-4 py-[9px] min-h-11 sm:min-h-10 inline-flex items-center text-sm font-semibold transition-colors";
+export const CHIP_IDLE = "border border-[var(--border-2)] bg-white text-[var(--fg-1)] hover:border-charcoal-400";
+export const CHIP_ACTIVE = "border border-[var(--fg-1)] bg-[var(--fg-1)] text-white";
 
 const money = (n: number) => `${frInt(n)} $`;
 // « des Laurentides » → « les Laurentides » ; « de la région de Québec » → « la région de Québec » ; « de Lanaudière » → « Lanaudière »
@@ -80,7 +81,7 @@ function fill(text: string, vars: Record<string, string>): string {
 }
 
 // [texte](adresse) → lien ; le reste est du texte
-function Rich({ text }: { text: string }) {
+export function Rich({ text }: { text: string }) {
   const parts = text.split(/(\[[^\]]+\]\([^)]+\))/g);
   return (
     <>
@@ -95,10 +96,10 @@ function Rich({ text }: { text: string }) {
     </>
   );
 }
-const plain = (text: string) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+export const plain = (text: string) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
 
 // Adresses françaises → adresses de la langue de la page (/chalets/avec-spa/laurentides → /en/cabins/hot-tub/laurentians)
-function localizeHref(href: string, locale: string): string {
+export function localizeHref(href: string, locale: string): string {
   if (locale !== "en" || /^(https?:|mailto:|#)/.test(href)) return href;
   if (href === "/") return "/en";
   if (href.startsWith("/en/") || href === "/en") return href;
@@ -115,11 +116,20 @@ function localizeHref(href: string, locale: string): string {
   }
   return localePath(href, "en");
 }
-const localizeLinks = (text: string, locale: string) =>
+export const localizeLinks = (text: string, locale: string) =>
   locale === "en" ? text.replace(/\]\(([^)]+)\)/g, (_m, url: string) => `](${localizeHref(url, locale)})`) : text;
 
-type Tr = (text: string) => string;
+export type Tr = (text: string) => string;
 type BodyProps = { scope: ThemeScope; acces?: string; filtre?: string; locale: string; tr: Tr };
+
+// Rendu en deux passes pour les autres pages (pas-cher) : même mécanisme que ThemeLandingPage
+export async function renderTranslated(locale: string, body: (tr: Tr) => Promise<ReactNode>): Promise<ReactNode> {
+  if (locale !== "en") return body(fr);
+  const seen = new Set<string>();
+  await body((t) => { const s = fr(t); seen.add(s); return s; });
+  const dict = await translateStrings([...seen]);
+  return body((t) => { const s = fr(t); return localizeLinks(dict.get(s) ?? s, locale); });
+}
 
 // Français : rendu direct. Anglais : le gabarit produit le texte français (une seule source de vérité), une première
 // passe relève tous les textes, ils sont traduits en lot (lib/translateTheme.ts), puis la page est rendue avec la traduction.
