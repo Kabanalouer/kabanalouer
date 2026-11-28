@@ -243,7 +243,7 @@ export default async function AProposPage() {
           <div className={`${WRAP} grid items-center gap-10 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] min-[900px]:gap-[clamp(40px,6vw,96px)]`}>
             <div className="relative aspect-[4/5] max-h-[560px] w-full max-w-[448px] overflow-hidden rounded-[var(--radius-xl)] bg-[var(--bg-surface-alt)]">
               <Image
-                src="/images/a-propos/simon-lemay.webp"
+                src="/images/a-propos/simon-lemay-portrait.webp"
                 alt={c.origin.photoAlt}
                 fill
                 sizes="(min-width: 900px) 40vw, (min-width: 480px) 448px, 100vw"
