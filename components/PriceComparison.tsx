@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 import { formatPrice } from "@/lib/formatPrice";
 
 // Exemple fictif affiché sur l'accueil (section « Notre différence », option 4a) : même chalet, mêmes dates, prix total
@@ -16,7 +17,19 @@ const comparison = {
   ],
 };
 
-export default async function PriceComparison() {
+// Sur la page À propos, la section reprend le même comparatif (mêmes chiffres, même tableau) avec son propre texte :
+// `override` remplace le surtitre, le titre (avec son mot accentué) et le paragraphe, `extra` s'ajoute sous le paragraphe
+// (étapes, bouton) et `id` change l'ancre (#voyageurs au lieu de #comparatif).
+export interface PriceComparisonOverride {
+  id: string;
+  eyebrow: string;
+  title: string;
+  accent: string;
+  desc: string;
+  extra?: ReactNode;
+}
+
+export default async function PriceComparison({ override }: { override?: PriceComparisonOverride } = {}) {
   const t = await getTranslations("home");
   const locale = await getLocale();
   // « 1 105 $ » (espace insécable avant le $) en français, « $1,105 » en anglais.
@@ -32,15 +45,15 @@ export default async function PriceComparison() {
   const mutedOnDark = "text-[color:var(--fg-muted-on-inverse)]";
 
   return (
-    <section id="comparatif" className="section-dark scroll-mt-20 py-[clamp(64px,9vw,128px)] focus:outline-none">
+    <section id={override?.id ?? "comparatif"} className="section-dark scroll-mt-20 py-[clamp(64px,9vw,128px)] focus:outline-none">
       <div className="mx-auto max-w-[1280px] px-[clamp(20px,4vw,64px)] grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16 lg:items-center">
         {/* Texte : eyebrow, H2, chiffre vedette, paragraphe */}
         <div className="flex flex-col gap-5">
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--fg-eyebrow-on-inverse)]">
-            {t("whyLabel")}
+            {override?.eyebrow ?? t("whyLabel")}
           </p>
           <h2 className="text-[28px] sm:text-[length:clamp(28px,3vw,36px)] leading-[1.05] font-extrabold tracking-[-0.035em] text-white">
-            {t("compareTitle")} <span className="text-highlight">{t("compareTitleAccent")}</span>
+            {override?.title ?? t("compareTitle")} <span className="text-highlight">{override?.accent ?? t("compareTitleAccent")}</span>
           </h2>
           <div className="flex flex-col gap-1">
             <span className="whitespace-nowrap text-[length:clamp(88px,26vw,120px)] sm:text-[length:min(var(--fs-stat),184px)] font-extrabold tracking-[-0.06em] leading-[.82] text-action-on-dark">
@@ -48,7 +61,8 @@ export default async function PriceComparison() {
             </span>
             <span className="text-[length:clamp(17px,1.6vw,20px)] font-bold text-white">{t("compareSavedOn", { nights })}</span>
           </div>
-          <p className={`max-w-[44ch] text-base leading-[1.6] text-pretty ${mutedOnDark}`}>{t("compareDesc")}</p>
+          <p className={`max-w-[44ch] text-base leading-[1.6] text-pretty ${mutedOnDark}`}>{override?.desc ?? t("compareDesc")}</p>
+          {override?.extra}
         </div>
 
         {/* Tableau : Kabanalouer en premier, puis les plateformes du plus cher au moins cher */}

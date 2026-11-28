@@ -1385,15 +1385,6 @@
     "ctaBtn": "Explore cabins →"
   },
   "aPropos": {
-    "badgeMadeWith": "Made with",
-    "badgeInQuebec": "in Quebec",
-    "h1": "We removed the middleman. The rest is between you and the owner.",
-    "originTitle": "Where does Kabanalouer come from?",
-    "origin1": "Kabanalouer was born from something many cabin owners in Quebec have noticed. The big platforms take a lot along the way: service fees added to travelers' bills, a commission withheld on every stay, and filtered exchanges that keep people from really talking before they reach an agreement. In the end, everyone pays more for a service whose main value is putting two people in touch.",
-    "origin2": "So we kept what works (a great showcase, clear listings, simple messaging) and removed the rest.",
-    "modelTitle": "A simple model, and we'll be upfront about it.",
-    "model1": "Publishing a cabin on Kabanalouer is free for owners. We take no commission on stays, and travelers pay no fees. You find a cabin, you write freely to the owner, and you agree together on the dates and the price.",
-    "model2": "Since our revenue doesn't depend on the amount of your booking, we have no interest in pushing it up.",
     "updatedOn": "Updated {date}"
   },
   "hostCard": {

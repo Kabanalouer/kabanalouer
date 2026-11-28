@@ -1385,15 +1385,6 @@
     "ctaBtn": "Explorer les chalets →"
   },
   "aPropos": {
-    "badgeMadeWith": "Fait avec",
-    "badgeInQuebec": "au Québec",
-    "h1": "On a retiré l'intermédiaire. Le reste se règle entre vous et le proprio.",
-    "originTitle": "D'où vient Kabanalouer ?",
-    "origin1": "Kabanalouer est né d'un constat que partagent bien des propriétaires de chalets au Québec. Les grandes plateformes prélèvent beaucoup au passage : des frais de service ajoutés à la facture des voyageurs, une commission retenue sur chaque séjour, et des échanges filtrés qui empêchent les gens de vraiment se parler avant de s'entendre. Au bout du compte, tout le monde paie plus cher pour un service dont la valeur principale est de mettre deux personnes en contact.",
-    "origin2": "Nous avons donc gardé ce qui fonctionne (une belle vitrine, des annonces claires, une messagerie simple) et enlevé le reste.",
-    "modelTitle": "Un modèle simple, et on vous le dit franchement.",
-    "model1": "Publier un chalet sur Kabanalouer est gratuit pour les propriétaires. Nous ne prenons aucune commission sur les séjours, et les voyageurs n'ont aucuns frais à payer. Vous trouvez un chalet, vous écrivez librement au proprio, vous vous entendez ensemble sur les dates et le prix.",
-    "model2": "Comme notre revenu ne dépend pas du montant de votre réservation, nous n'avons aucun intérêt à le faire grimper.",
     "updatedOn": "Mis à jour le {date}"
   },
   "hostCard": {

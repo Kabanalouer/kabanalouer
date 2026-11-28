@@ -136,7 +136,7 @@ Fichiers dans `public/` :
 - **Jamais "hôte"** dans l'UI (ni "host" visible côté public)
 - **Français québécois naturel**, jamais trop familier — pas de "Salut!", "Yo", "Hey"
 - Les voyageurs = "voyageurs" (pas "clients", pas "guests")
-- **Jamais le nom du fondateur sur le front** (choix de Simon, 2026-10-09) : la page À propos n'a plus de signature (seulement la date de mise à jour), les courriels et la signature Gmail de info@ signent « L'équipe Kabanalouer ». Le nom reste **uniquement** dans les données structurées (`founder` de l'Organization, `app/layout.tsx`) pour les moteurs et les LLM.
+- **Nom du fondateur (décision de Simon du 2026-11-29, remplace celle du 2026-10-09)** : la page À propos (refonte du 2026-11-29) montre la photo et la signature « Simon Lemay, fondateur » et son nom est dans le titre de description (`content/aPropos.ts`). Ailleurs sur le site et dans les courriels, la signature reste « L'équipe Kabanalouer ». Il est aussi dans les données structurées (`founder` de l'Organization, `app/layout.tsx`). La photo `public/images/a-propos/simon-lemay.{jpg,webp}` est provisoire (photomontage `simon_lemay_photomontage_final_carre.jpg`, trouvé dans Téléchargements, la photo promise n'était pas jointe) : à remplacer par celle que Simon veut.
 - **Typographie française — espaces insécables obligatoires** (règle OQLF, appliquée à tout le site le 2026-09-24) — pour tout texte FR ajouté ou modifié (`messages/fr.json`, chaînes FR en dur dans le code, courriels, FAQ/JSON-LD) :
   - avant `?` `!` `;` → **espace fine insécable** U+202F (ex. `avec {name} ?`)
   - avant `:` → **espace insécable** U+00A0

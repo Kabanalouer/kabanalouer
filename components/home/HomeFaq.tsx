@@ -4,6 +4,7 @@ import { HOME_SEO } from "@/lib/homeSeoContent";
 import { safeJsonLd } from "@/lib/jsonLd";
 import { localePath } from "@/lib/localePath";
 import RichText from "@/components/home/RichText";
+import FaqDetails from "@/components/FaqDetails";
 
 // FAQ de l'accueil : <details> natifs (les réponses restent dans le HTML, donc lisibles par Google même fermées),
 // la 1re question ouverte. Le JSON-LD FAQPage vient du même fichier de données (lib/faqAccueil.ts) : texte identique
@@ -40,24 +41,7 @@ export default function HomeFaq({ locale }: { locale: string }) {
           </p>
         </div>
 
-        <div>
-          {FAQ_ACCUEIL.map((f, i) => (
-            <details key={f.id} open={i === 0} className="group border-t border-[var(--border-2)] last:border-b">
-              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-5 py-[22px] [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] hover:[&_h3]:text-action">
-                <h3 className="text-[length:clamp(17px,1.6vw,19px)] font-bold leading-[1.35] tracking-[-0.015em] text-charcoal-800 transition-colors">
-                  {f[lang].q}
-                </h3>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-2)] text-lg leading-none text-charcoal-800" aria-hidden="true">
-                  <span className="group-open:hidden">+</span>
-                  <span className="hidden group-open:inline">−</span>
-                </span>
-              </summary>
-              <p className="max-w-[68ch] text-pretty pb-5 pr-0 text-base leading-[1.65] text-charcoal-600 sm:pb-6 sm:pr-[52px]">
-                <RichText markup={f[lang].a} locale={locale} />
-              </p>
-            </details>
-          ))}
-        </div>
+        <FaqDetails items={FAQ_ACCUEIL.map((f) => ({ id: f.id, question: f[lang].q, answer: <RichText markup={f[lang].a} locale={locale} /> }))} />
       </div>
       </div>
     </section>
