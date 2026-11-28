@@ -1,294 +1,248 @@
 import Link from "next/link";
-import FunnelStepTracker from "@/components/FunnelStepTracker";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
+import FunnelStepTracker from "@/components/FunnelStepTracker";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import OwnersClaimBanner from "@/components/OwnersClaimBanner";
-import { CreateListingLink, FindCabinLink, OwnerAccessProvider } from "@/components/devenir-hote/OwnerAccess";
-import {
-  FaqAccordion,
-  SavingsCalculator,
-  StickyCta,
-} from "@/components/devenir-hote/LandingInteractive";
-import { getDevenirHoteContent } from "@/lib/devenirHoteContent";
+import FaqDetails from "@/components/FaqDetails";
+import { CreateListingLink, OwnerAccessProvider } from "@/components/devenir-hote/OwnerAccess";
+import HeroPanel from "@/components/devenir-hote/HeroPanel";
+import ClaimSearch from "@/components/devenir-hote/ClaimSearch";
+import { SavingsCalculator, StickyCta } from "@/components/devenir-hote/LandingInteractive";
+import { getDevenirHoteContent, type Profile } from "@/lib/devenirHoteContent";
+import { fr } from "@/lib/frTypography";
 import { safeJsonLd } from "@/lib/jsonLd";
 import { localePath } from "@/lib/localePath";
-import { buildListingPath } from "@/lib/listingUrl";
-import { formatPrice } from "@/lib/formatPrice";
 import { SITE_URL } from "@/lib/siteUrl";
+
+// Refonte du 2026-11-29 : propriétaires ET gestionnaires de chalets, tout est gratuit (publier, recevoir des demandes, louer).
+// Textes FR et EN dans lib/devenirHoteContent.ts ; le français passe par fr() (typographie). Seulement des tokens du design system.
+// `?profil=gestionnaire` ouvre la bascule du hero sur « Je gère plusieurs chalets ».
 
 const OG_IMAGE = `${SITE_URL}/images/og-default.jpg`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const isEn = (await getLocale()) === "en";
+  const { meta } = getDevenirHoteContent(isEn ? "en" : "fr");
   const canonical = isEn ? "/en/become-a-host" : "/devenir-hote";
-  // Le gabarit du layout racine ajoute « | Kabanalouer ».
-  const title = isEn ? "List your cabin for free" : "Devenir hôte — Publiez votre chalet gratuitement";
-  const description = isEn
-    ? "List your cabin on Kabanalouer: free, 0% commission, no transaction fees."
-    : "Publiez votre chalet sur Kabanalouer : gratuit, 0 % commission, aucuns frais de transaction.";
+  const title = isEn ? meta.title : fr(meta.title);
   return {
-    title,
-    description,
+    // Le titre contient déjà la marque : pas de doublon avec le gabarit « | Kabanalouer »
+    title: { absolute: title },
+    description: meta.description,
     alternates: {
       canonical,
       languages: { fr: "/devenir-hote", en: "/en/become-a-host", "x-default": "/devenir-hote" },
     },
     openGraph: {
       title,
-      description,
+      description: meta.description,
       url: canonical,
       siteName: "Kabanalouer",
       locale: isEn ? "en_CA" : "fr_CA",
       type: "website",
       images: [{ url: OG_IMAGE, width: 1200, height: 630 }],
     },
-    twitter: { card: "summary_large_image", title, description, images: [OG_IMAGE] },
+    twitter: { card: "summary_large_image", title, description: meta.description, images: [OG_IMAGE] },
   };
 }
 
-// Fiche réelle (Chalet Authentik 50). Même rendu que components/ListingCard,
-// mais côté serveur : ListingCard embarque le client Supabase (bouton favori,
-// ~240 Ko) sur une page où la carte est masquée sur mobile — Lighthouse
-// mobile passait de 90+ à 76. Photo fournie par le client, servie localement
-// plutôt que depuis le CDN d'Airbnb où sont stockées les photos importées.
-const HERO_LISTING = {
-  title: "Chalet Authentik 50 | Spa, Piscine chauffée & Lac",
-  region: "Laurentides",
-  city: "Mille-Isles",
-  listing_number: 48347,
-  custom_slug: "chalet-authentik-50",
-  price: 350,
-  capacity: 16,
-  bedrooms: 5,
-  photo: "/images/devenir-hote/chalet-authentik.webp",
-};
+const WRAP = "mx-auto w-full max-w-[1280px] px-[clamp(20px,4vw,48px)]";
+const SECTION_Y = "py-[clamp(64px,8vw,104px)]";
+const EYEBROW = "text-xs font-semibold uppercase tracking-[0.08em]";
+const H2 = "text-balance font-extrabold leading-[1.05] tracking-[-0.04em] text-charcoal-800";
 
-const EYEBROW = "text-xs font-bold tracking-[0.08em] uppercase text-primary";
-const H2 =
-  "m-0 text-[clamp(32px,3.8vw,48px)] leading-[1.08] font-extrabold tracking-h2 text-charcoal-800 text-balance";
-const SECTION_X = "px-[clamp(20px,4vw,48px)]";
-const SECTION_Y = "py-[clamp(72px,9vw,128px)]";
-const BTN_MOTION =
-  "transition-[background-color,transform] duration-[140ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]";
+function Check() {
+  return (
+    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-white" aria-hidden="true">
+      <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+    </span>
+  );
+}
 
-export default async function DevenirHotePage() {
-  const locale = await getLocale();
+export default async function DevenirHotePage({ searchParams }: { searchParams: Promise<{ profil?: string | string[] }> }) {
+  const [locale, sp] = await Promise.all([getLocale(), searchParams]);
+  const isEn = locale === "en";
   const c = getDevenirHoteContent(locale);
+  const tx = (s: string) => (isEn ? s : fr(s));
+  const rawProfil = Array.isArray(sp.profil) ? sp.profil[0] : sp.profil;
+  const initialProfile: Profile = rawProfil === "gestionnaire" ? "gestionnaire" : "proprio";
 
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    inLanguage: isEn ? "en-CA" : "fr-CA",
     mainEntity: c.faq.items.map((f) => ({
       "@type": "Question",
-      name: f.q,
-      acceptedAnswer: { "@type": "Answer", text: f.a },
+      name: tx(f.q),
+      acceptedAnswer: { "@type": "Answer", text: tx(f.a) },
     })),
   };
 
   return (
     <OwnerAccessProvider>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }} />
-      <div className="flex flex-col min-h-screen bg-white">
+      <div className="flex min-h-screen flex-col bg-white">
         <Navbar />
         <FunnelStepTracker step="h_landing" />
 
         <main className="flex-1">
-          {/* ── 01 Hero : gratuité (offre de lancement) ou sans commission ── */}
-          <section className={`${SECTION_X} pt-[clamp(24px,4.5vw,72px)]`}>
-            <div className="mx-auto max-w-[1240px] grid items-center gap-[clamp(40px,5vw,72px)] lg:grid-cols-2">
-              <div className="flex flex-col gap-[clamp(18px,2vw,26px)]">
-                {c.hero.badge && (
-                  <p className="m-0 inline-flex self-start items-center gap-2 bg-primary-50 border border-primary-100 text-primary-700 text-[13px] font-bold px-3.5 py-[7px] rounded-full">
-                    <span className="w-2 h-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
-                    {c.hero.badge}
-                  </p>
-                )}
-                <h1 className="m-0 text-[clamp(36px,4.4vw,56px)] leading-[1.02] font-bold text-charcoal-800 text-balance">
-                  {c.hero.h1Line1}{" "}
-                  {c.hero.h1Pre}
-                  <span className="text-primary">{c.hero.h1Accent}</span>
-                  {c.hero.h1Post}
-                </h1>
-                <p className="m-0 text-[clamp(17px,1.5vw,20px)] leading-[1.55] text-charcoal-600 max-w-[540px] text-pretty">
-                  {c.hero.subtitle}
-                </p>
-                <div className="flex flex-col gap-3 max-w-[580px]">
-                  <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))]">
-                    <FindCabinLink
-                      emplacement="hero"
-                      className={`flex items-center justify-center gap-2.5 h-[58px] px-5 rounded-full bg-action text-white text-base font-bold shadow-[var(--shadow-md)] hover:bg-action-hover ${BTN_MOTION}`}
-                    >
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="7" />
-                        <path d="m20 20-3.5-3.5" />
-                      </svg>
-                      {c.hero.ctaCreate}
-                    </FindCabinLink>
-                    <CreateListingLink
-                      emplacement="hero"
-                      className={`flex items-center justify-center gap-2.5 h-[58px] px-5 rounded-full bg-white text-charcoal-800 text-base font-bold border-[1.5px] border-charcoal-800 hover:bg-charcoal-50 ${BTN_MOTION}`}
-                    >
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M12 5v14M5 12h14" />
-                      </svg>
-                      {c.hero.ctaDuplicate}
-                    </CreateListingLink>
-                  </div>
-                </div>
-              </div>
+          {/* ── 1.1 Hero ── */}
+          <section className="bg-white">
+            <div className={`${WRAP} grid items-center gap-[clamp(36px,5vw,72px)] pb-[clamp(48px,6vw,80px)] pt-[clamp(32px,5vw,72px)] min-[900px]:grid-cols-2`}>
+              <HeroPanel c={c.hero} initial={initialProfile} />
 
-              {/* Carte : ≥ 1024 px seulement, jamais sous les CTA */}
-              <div className="hidden lg:flex justify-center">
-                <div className="relative w-full max-w-[500px] bg-white rounded-2xl shadow-[var(--shadow-xl)] p-3.5 pb-[22px] rotate-[1.2deg]">
-                  <HeroListingCard locale={locale} pill={c.hero.cardPill} />
+              <div className="relative">
+                <div className="relative aspect-[5/4] overflow-hidden rounded-[20px] bg-[var(--bg-surface-alt)]">
+                  <Image src="/images/devenir-hote/chalet-authentik.webp" alt={c.hero.photoAlt} fill priority sizes="(min-width: 900px) 50vw, 100vw" className="object-cover" />
+                </div>
+                <div className="absolute -bottom-4 left-4 max-w-[calc(100%-32px)] rounded-[var(--radius-lg)] bg-white px-4 py-3 shadow-[var(--shadow-lg)] sm:-bottom-5 sm:left-6" aria-hidden="true">
+                  <p className="text-xs font-bold text-primary">{tx(c.hero.cardLabel)}</p>
+                  <p className="mt-0.5 text-sm font-bold text-charcoal-800">{tx(c.hero.cardWhen)}</p>
+                  <p className="mt-0.5 text-[13px] text-[var(--fg-3)]">{tx(c.hero.cardCommission)}</p>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* ── 04 Fonctionnalités ── */}
-          <section className={`${SECTION_X} ${SECTION_Y}`}>
-            <div className="mx-auto max-w-[1240px] flex flex-col gap-[clamp(40px,5vw,56px)]">
-              <div className="flex flex-col gap-4">
-                <p className={`m-0 ${EYEBROW}`}>{c.features.eyebrow}</p>
-                {/* Taille réduite sur mobile pour tenir sur une seule ligne */}
-                <h2 className="m-0 text-[clamp(22px,3.8vw,48px)] leading-[1.08] font-extrabold tracking-h2 text-charcoal-800 sm:whitespace-nowrap">
-                  {c.features.h2}
-                </h2>
-              </div>
+          {/* ── 1.2 Bande « 4 zéros » ── */}
+          <section className="bg-white pb-[clamp(64px,8vw,104px)] pt-4">
+            <div className={WRAP}>
+              <ul className="section-dark grid grid-cols-1 gap-px overflow-hidden rounded-[var(--radius-xl)] bg-white/10 min-[480px]:grid-cols-2 min-[1000px]:grid-cols-4">
+                {c.zeros.items.map((z) => (
+                  <li key={z.label} className="bg-[var(--bg-inverse)] p-[clamp(24px,3vw,36px)]">
+                    <span className="block whitespace-nowrap text-[length:clamp(40px,4.5vw,56px)] font-extrabold leading-none tracking-[var(--tracking-display)] text-action-on-dark">{tx(z.figure)}</span>
+                    <span className="mt-3 block text-[15px] font-bold text-white">{tx(z.label)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-sm text-[var(--fg-3)]">{tx(c.zeros.note)}</p>
+            </div>
+          </section>
 
-              <div className="flex flex-col gap-4">
-                <div className="bg-primary-800 rounded-2xl p-[clamp(28px,4vw,48px)] grid gap-9 items-center grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))]">
-                  <div className="flex flex-col gap-4">
-                    <span className="self-start text-xs font-bold tracking-[0.08em] uppercase text-primary-800 bg-primary-200 px-2.5 py-[5px] rounded-full">
-                      {c.features.badge}
-                    </span>
-                    <h3 className="m-0 text-[clamp(26px,2.8vw,34px)] leading-[1.12] font-extrabold tracking-h2 text-white text-balance">
-                      {c.features.aiTitle}
-                    </h3>
-                    <p className="m-0 text-[17px] leading-[1.6] text-primary-100 text-pretty">{c.features.aiText}</p>
-                  </div>
-                  <div className="bg-white rounded-xl p-5 flex flex-col gap-3.5 shadow-[var(--shadow-xl)]" aria-hidden="true">
-                    <p className="m-0 self-end max-w-[85%] bg-charcoal-100 text-charcoal-800 text-sm leading-[1.5] px-3.5 py-3 rounded-[16px_16px_4px_16px]">
-                      {c.features.chatQuestion}
-                    </p>
-                    <div className="flex flex-col gap-2.5 text-sm leading-[1.5] text-charcoal-600">
-                      <span>{c.features.chatAnswer}</span>
-                      <div className="flex items-center gap-3 border border-charcoal-100 rounded-xl p-2.5">
-                        <Image
-                          src="/images/devenir-hote/chalet-aerien.jpg"
-                          alt=""
-                          width={64}
-                          height={64}
-                          loading="lazy"
-                          className="w-16 h-16 shrink-0 rounded-lg object-cover bg-charcoal-100"
-                        />
-                        <div className="flex flex-col gap-0.5 min-w-0">
-                          <span className="font-bold text-charcoal-800">{c.features.chatCardTitle}</span>
-                          <span className="text-[13px] text-charcoal-400">{c.features.chatCardMeta}</span>
-                          <span className="text-xs font-bold text-primary-600">kabanalouer.ca</span>
+          {/* ── 1.3 Plus de visibilité, moins de gestion ── */}
+          <section className="bg-white pb-[clamp(64px,8vw,104px)]">
+            <div className={WRAP}>
+              <p className={`${EYEBROW} text-primary`}>{tx(c.features.eyebrow)}</p>
+              <h2 className={`${H2} mt-4 max-w-[22ch] text-[length:clamp(30px,3.8vw,48px)]`}>{tx(c.features.h2)}</h2>
+              <div className="mt-10 grid grid-cols-1 gap-4 min-[960px]:grid-cols-2">
+                <div className="section-dark flex flex-col gap-4 rounded-[var(--radius-xl)] bg-[var(--bg-inverse)] p-[clamp(24px,3vw,36px)]">
+                  <span className="self-start rounded-[var(--radius-pill)] bg-action px-2.5 py-1 text-xs font-bold uppercase tracking-[0.08em] text-white">{tx(c.features.badge)}</span>
+                  <h3 className="text-balance text-[length:clamp(24px,2.6vw,32px)] font-extrabold leading-[1.1] tracking-h2 text-white">{tx(c.features.aiTitle)}</h3>
+                  <p className="text-pretty text-base leading-[1.6] text-[color:var(--fg-muted-on-inverse)]">{tx(c.features.aiText)}</p>
+                  <div className="mt-auto flex flex-col gap-3 pt-4" aria-hidden="true">
+                    <p className="ml-auto max-w-[88%] rounded-[var(--radius-xl)] rounded-br-[4px] bg-white/10 px-4 py-3 text-sm leading-[1.5] text-white">{tx(c.features.chatQuestion)}</p>
+                    <div className="rounded-[var(--radius-xl)] bg-white p-4">
+                      <p className="text-sm leading-[1.5] text-charcoal-600">{tx(c.features.chatAnswer)}</p>
+                      <div className="mt-3 flex items-center gap-3 rounded-[var(--radius-lg)] border border-charcoal-100 p-2.5">
+                        <Image src="/images/devenir-hote/chalet-aerien.jpg" alt="" width={64} height={64} loading="lazy" className="h-16 w-16 shrink-0 rounded-[var(--radius-sm)] bg-[var(--bg-surface-alt)] object-cover" />
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                          <span className="font-bold text-charcoal-800">{tx(c.features.chatCardTitle)}</span>
+                          <span className="text-[13px] text-charcoal-400">{tx(c.features.chatCardMeta)}</span>
+                          <span className="text-xs font-bold text-primary">kabanalouer.ca</span>
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {c.features.items.map((f, i) => (
-                  <div key={f.title} className="border border-charcoal-100 rounded-xl px-5 sm:px-7 py-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-                    <div className="flex-[1_1_100%] sm:flex-[0_0_260px] flex items-center gap-3.5">
-                      <span className="w-11 h-11 shrink-0 rounded-xl bg-primary-50 flex items-center justify-center">
-                        <svg className="w-[22px] h-[22px] text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d={FEATURE_ICONS[i]} />
-                        </svg>
-                      </span>
-                      <h3 className="m-0 text-[19px] font-bold tracking-h3 text-charcoal-800">{f.title}</h3>
+                <div className="flex flex-col gap-4">
+                  {c.features.items.map((f) => (
+                    <div key={f.title} className="flex-1 rounded-[var(--radius-xl)] bg-[var(--bg-surface-alt)] p-[clamp(22px,2.6vw,32px)]">
+                      <h3 className="text-[19px] font-extrabold leading-snug tracking-h3 text-charcoal-800">{tx(f.title)}</h3>
+                      <p className="mt-2 max-w-[52ch] text-pretty text-[15px] leading-[1.6] text-[var(--fg-2)]">{tx(f.text)}</p>
                     </div>
-                    <p className="m-0 flex-[1_1_320px] text-[15px] leading-[1.6] text-charcoal-600 text-pretty">{f.text}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* ── 05 Comparaison ── */}
-          <section className={SECTION_X}>
-            <div className="mx-auto max-w-[880px] flex flex-col gap-8">
-              <h2 className="m-0 text-center text-[clamp(28px,3.2vw,40px)] leading-[1.1] font-extrabold tracking-h2 text-charcoal-800 text-balance">
-                {c.compare.h2}
-              </h2>
-              <div className="border border-charcoal-100 rounded-2xl overflow-hidden">
-                <table className="w-full border-collapse table-fixed text-[15px]">
-                  <colgroup>
-                    <col className="w-[44%]" />
-                    <col className="w-[28%]" />
-                    <col className="w-[28%]" />
-                  </colgroup>
-                  <thead className="bg-charcoal-50 text-sm font-bold">
-                    <tr>
-                      <th scope="col" className="px-5 py-4"><span className="sr-only">{c.compare.criterion}</span></th>
-                      <th scope="col" className="px-3 py-4 text-center text-primary-700 bg-primary-50">{c.compare.us}</th>
-                      <th scope="col" className="px-3 py-4 text-center text-charcoal-400">{c.compare.them}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {c.compare.rows.map((row) => (
-                      <tr key={row.label} className="border-t border-charcoal-100">
-                        <th scope="row" className="px-5 max-sm:px-3 py-4 text-left font-semibold text-charcoal-800">{row.label}</th>
-                        <td className="px-3 py-4 text-center font-extrabold text-primary-700 bg-primary-50">{row.us}</td>
-                        <td className="px-3 py-4 text-center text-charcoal-400">{row.them}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-
-          {/* ── 03 Gratuit ── */}
-          <section className={`${SECTION_X} ${SECTION_Y}`}>
-            <div className="mx-auto max-w-[880px] flex flex-col gap-[clamp(40px,5vw,64px)]">
-              <div className="flex flex-col gap-5">
-                <p className={`m-0 ${EYEBROW}`}>{c.free.eyebrow}</p>
-                <h2 className={H2}>{c.free.h2}</h2>
-                <p className="m-0 text-lg leading-[1.6] text-charcoal-600 text-pretty">{c.free.subtitle}</p>
-                <div className="flex flex-col gap-0.5 self-start bg-primary-50 border border-primary-100 rounded-lg px-5 py-4">
-                  <span className="text-[13px] font-bold text-primary-700">{c.free.offerLabel}</span>
-                  <span className="text-[26px] font-extrabold tracking-h2 leading-[1.1] text-primary-700">
-                    {c.free.offerPricePre}
-                    <sup>{c.free.offerPriceSup}</sup>
-                    {c.free.offerPricePost}
-                  </span>
-                </div>
-                <ul className="m-0 p-0 pt-1 list-none flex flex-col gap-3">
-                  {c.free.points.map((point) => (
-                    <li key={point} className="flex items-start gap-3 text-base font-semibold text-charcoal-800">
-                      <svg className="w-5 h-5 shrink-0 mt-0.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M20 6 9 17l-5-5" />
-                      </svg>
-                      {point}
-                    </li>
                   ))}
-                </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* ── 1.4 Gestionnaires de chalets ── */}
+          <section id="gestionnaires" className={`scroll-mt-24 bg-[var(--bg-surface-alt)] ${SECTION_Y} focus:outline-none`}>
+            <div className={`${WRAP} grid grid-cols-[minmax(0,1fr)] gap-12 min-[900px]:grid-cols-2 min-[900px]:gap-[clamp(40px,6vw,96px)]`}>
+              <div>
+                <p className={`${EYEBROW} text-primary`}>{tx(c.managers.eyebrow)}</p>
+                <h2 className={`${H2} mt-4 max-w-[18ch] text-[length:var(--fs-display)]`}>{tx(c.managers.h2)}</h2>
+                <p className="mt-5 max-w-[52ch] text-pretty text-base leading-[1.65] text-[var(--fg-2)]">{tx(c.managers.text)}</p>
+                <div className="mt-8 flex flex-wrap gap-3 max-[480px]:flex-col">
+                  <CreateListingLink
+                    emplacement="gestionnaires"
+                    className="inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-[var(--bg-inverse)] px-6 py-[15px] text-[15px] font-bold leading-none text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]"
+                  >
+                    {tx(c.managers.btnAdd)}
+                  </CreateListingLink>
+                  <Link
+                    href={localePath("/contact?sujet=proprio", locale)}
+                    className="inline-flex items-center justify-center rounded-[var(--radius-sm)] border-[1.5px] border-[var(--fg-1)] px-6 py-[13.5px] text-[15px] font-bold leading-none text-charcoal-800 transition-colors hover:bg-white focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]"
+                  >
+                    {tx(c.managers.btnTalk)}
+                  </Link>
+                </div>
+              </div>
+              <ul>
+                {c.managers.items.map((it) => (
+                  <li key={it.title} className="flex items-start gap-4 border-t border-[var(--border-2)] py-6 first:border-t-0 first:pt-0">
+                    <Check />
+                    <div>
+                      <h3 className="text-[17px] font-bold leading-snug text-charcoal-800">{tx(it.title)}</h3>
+                      <p className="mt-1.5 text-pretty text-[15px] leading-[1.6] text-[var(--fg-2)]">{tx(it.text)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          {/* ── 1.5 Calculateur ── */}
+          <section className={`bg-white ${SECTION_Y}`}>
+            <div className={`${WRAP} grid grid-cols-[minmax(0,1fr)] items-center gap-10 min-[900px]:grid-cols-2 min-[900px]:gap-[clamp(40px,6vw,96px)]`}>
+              <div>
+                <p className={`${EYEBROW} text-primary`}>{tx(c.calculator.eyebrow)}</p>
+                <h2 className={`${H2} mt-4 max-w-[16ch] text-[length:var(--fs-display)]`}>{tx(c.calculator.h2)}</h2>
+                <p className="mt-5 max-w-[48ch] text-pretty text-base leading-[1.65] text-[var(--fg-2)]">{tx(c.calculator.text)}</p>
               </div>
               <SavingsCalculator c={c.calculator} locale={locale} />
             </div>
           </section>
 
-          {/* ── 06 FAQ ── */}
-          <section id="faq" className={`${SECTION_X} ${SECTION_Y} bg-charcoal-50 scroll-mt-24`}>
-            <div className="mx-auto max-w-[820px] flex flex-col gap-8">
-              <h2 className="m-0 text-[clamp(28px,3.2vw,40px)] leading-[1.1] font-extrabold tracking-h2 text-charcoal-800">
-                {c.faq.h2}
-              </h2>
-              <FaqAccordion items={c.faq.items} />
+          {/* ── 1.6 FAQ ── */}
+          <section id="faq" className="w-full scroll-mt-24 bg-white">
+            <div className={WRAP}>
+              <div className="grid gap-8 border-t border-[var(--border-1)] py-[clamp(64px,8vw,104px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-[clamp(32px,6vw,80px)]">
+                <div className="lg:sticky lg:top-[100px] lg:self-start">
+                  <h2 className={`${H2} max-w-[420px] text-[length:var(--fs-display)]`}>{tx(c.faq.h2)}</h2>
+                  <p className="mt-5 text-base leading-relaxed text-[var(--fg-2)]">
+                    {tx(c.faq.ask)}{" "}
+                    <Link href={localePath("/contact?sujet=proprio", locale)} className="font-semibold text-link underline-offset-4 hover:underline">
+                      {tx(c.faq.askLink)}
+                    </Link>
+                    .
+                  </p>
+                </div>
+                <FaqDetails items={c.faq.items.map((f, i) => ({ id: `faq-${i}`, question: tx(f.q), answer: tx(f.a) }))} />
+              </div>
             </div>
           </section>
 
-          {/* ── 07 CTA final ── */}
-          <OwnersClaimBanner emplacement="cta_final" />
+          {/* ── 1.7 Bannière « Réclamez-le » ── */}
+          <section className="bg-white pb-[clamp(64px,8vw,104px)]">
+            <div className={WRAP}>
+              <div className="section-dark grid grid-cols-[minmax(0,1fr)] items-center gap-10 rounded-[20px] bg-[var(--bg-inverse)] p-[clamp(28px,5vw,64px)] min-[900px]:grid-cols-2 min-[900px]:gap-[clamp(32px,5vw,72px)]">
+                <div>
+                  <p className={`${EYEBROW} text-[color:var(--fg-eyebrow-on-inverse)]`}>{tx(c.banner.eyebrow)}</p>
+                  <h2 className="mt-4 text-balance text-[length:clamp(30px,4vw,52px)] font-extrabold leading-[1.02] tracking-[-0.04em] text-white">
+                    {tx(c.banner.title)} <span className="text-action-on-dark">{tx(c.banner.accent)}</span>
+                  </h2>
+                  <p className="mt-5 max-w-[46ch] text-pretty text-lg leading-[1.55] text-[color:var(--fg-muted-on-inverse)]">{tx(c.banner.text)}</p>
+                </div>
+                <ClaimSearch texts={c.hero} variant="dark" emplacement="banniere_bas" inputId="devenir-hote-search-bas" />
+              </div>
+            </div>
+          </section>
         </main>
 
         <Footer />
@@ -297,48 +251,5 @@ export default async function DevenirHotePage() {
         <StickyCta c={c.sticky} />
       </div>
     </OwnerAccessProvider>
-  );
-}
-
-const FEATURE_ICONS = [
-  "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5",
-  "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
-  "M19 5 5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-];
-
-function HeroListingCard({ locale, pill }: { locale: string; pill: string }) {
-  const l = HERO_LISTING;
-  const isEn = locale === "en";
-  const href = buildListingPath(l, isEn ? "en" : "fr") ?? localePath("/chalets", locale);
-  return (
-    <Link href={href} className="group block">
-      <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-charcoal-100 mb-3">
-        <Image
-          src={l.photo}
-          alt={isEn ? "Chalet Authentik 50 in Mille-Isles" : "Chalet Authentik 50 à Mille-Isles"}
-          fill
-          loading="lazy"
-          sizes="(min-width: 1024px) 480px, 1px"
-          className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-        />
-        <span className="absolute top-3.5 left-3.5 bg-white text-charcoal-800 text-xs font-bold px-2.5 py-1.5 rounded-full shadow-[var(--shadow-sm)]">
-          {pill}
-        </span>
-        <span className="absolute top-3 right-3 w-[38px] h-[38px] rounded-full bg-white/90 flex items-center justify-center" aria-hidden="true">
-          <svg className="w-[18px] h-[18px] text-charcoal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-          </svg>
-        </span>
-      </div>
-      <div className="px-1.5">
-        <p className="m-0 font-semibold text-base text-charcoal-800 leading-snug truncate mb-1">{l.title}</p>
-        <p className="m-0 text-sm text-charcoal-400 mb-2">
-          {l.city} · {l.capacity} {isEn ? "travelers" : "voyageurs"} · {l.bedrooms} {isEn ? "bedrooms" : "chambres"}
-        </p>
-        <p className="m-0 text-sm font-semibold text-charcoal-800">
-          {formatPrice(l.price, locale)} <span className="text-charcoal-400">{isEn ? "/night" : "/nuit"}</span>
-        </p>
-      </div>
-    </Link>
   );
 }
