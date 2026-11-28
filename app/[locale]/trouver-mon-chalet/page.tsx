@@ -1,19 +1,21 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale } from "next-intl/server";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import FindMyCabin from "@/components/claims/FindMyCabin";
+import FindMyCabin, { type AirbnbState, type SearchType } from "@/components/claims/FindMyCabin";
 import { createClient } from "@/lib/supabase/server";
-import { findUnclaimedByCity, findUnclaimedByName } from "@/lib/claims/lookup";
+import { attachPendingRequests, findUnclaimedByAirbnb, findUnclaimedByCity, findUnclaimedByText, type UnclaimedMatch } from "@/lib/claims/lookup";
 import { MUNICIPALITIES, getMunicipalityBySlug, type Municipality } from "@/lib/municipalities";
 import { rankDestinations, resolveDestination, type DestCandidate } from "@/lib/destinationSearch";
+import { normalizeAirbnbInput } from "@/lib/pendingAirbnbImport";
+import { RECRUTEMENT } from "@/content/recrutement";
 
-// « Trouver mon chalet » : un proprio sans compte cherche sa ville, voit les fiches non revendiquées et
-// lance la revendication. La ville vient d'une suggestion de la liste officielle des municipalités (?ville=slug).
-// Depuis la bannière de l'accueil, ?q=texte : une ville reconnue lance la recherche par ville ; sinon, recherche par nom de chalet.
+// « Trouver mon chalet » : un proprio sans compte cherche son chalet par nom, ville ou lien Airbnb (?q=, partageable dans un courriel),
+// voit les fiches non réclamées et lance la réclamation. L'ancien paramètre ?ville=slug (liste officielle des municipalités) fonctionne encore.
+// Refonte du 2026-11-29 : la recherche porte sur le titre ET la ville, sans tenir compte des accents ni des majuscules.
 
 export async function generateMetadata() {
-  const t = await getTranslations("claim");
-  return { title: t("findMetaTitle"), robots: { index: false, follow: true } };
+  const locale = await getLocale();
+  return { title: RECRUTEMENT[locale === "en" ? "en" : "fr"].find.metaTitle, robots: { index: false, follow: true } };
 }
 
 const CITY_CANDIDATES: DestCandidate[] = MUNICIPALITIES.map((m) => ({
@@ -30,24 +32,42 @@ function municipalityFromText(text: string): Municipality | undefined {
 export default async function Page({ searchParams }: { searchParams: Promise<{ ville?: string; q?: string }> }) {
   const [{ ville, q: rawQ }, locale] = await Promise.all([searchParams, getLocale()]);
   const lang = locale === "en" ? "en" : "fr";
-  const q = (rawQ ?? "").trim().slice(0, 100);
-  const municipality = ville ? getMunicipalityBySlug(ville) : q ? municipalityFromText(q) : undefined;
-  // Texte qui n'est pas une ville : recherche par nom de chalet.
-  const nameQuery = !municipality && q ? q : null;
-  const matches = municipality
-    ? await findUnclaimedByCity(municipality.name, lang)
-    : nameQuery
-      ? await findUnclaimedByName(nameQuery, lang)
-      : [];
+  const q = (rawQ ?? "").trim().slice(0, 300);
+
+  let matches: UnclaimedMatch[] = [];
+  let city: string | null = null;
+  let searchType: SearchType | null = null;
+  let airbnb: AirbnbState = null;
+
+  const airbnbLink = q ? normalizeAirbnbInput(q) : null;
+  if (airbnbLink) {
+    // Lien Airbnb : fiches dont l'adresse d'origine porte le même numéro d'annonce ; sinon on propose l'import, pré-rempli
+    searchType = "lien";
+    const found = await findUnclaimedByAirbnb(airbnbLink, lang);
+    if (found === null) airbnb = { link: airbnbLink, status: "noid" };
+    else if (found.length === 0) airbnb = { link: airbnbLink, status: "unknown" };
+    else matches = found;
+  } else {
+    const municipality = ville ? getMunicipalityBySlug(ville) : q ? municipalityFromText(q) : undefined;
+    if (municipality) {
+      city = municipality.name;
+      searchType = "ville";
+      matches = await findUnclaimedByCity(municipality.name, lang);
+    } else if (q) {
+      searchType = "nom";
+      matches = await findUnclaimedByText(q, lang);
+    }
+  }
+  matches = await attachPendingRequests(matches);
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-screen flex-col bg-white">
       <Navbar />
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-12">
-        <FindMyCabin city={municipality?.name ?? null} query={nameQuery} matches={matches} signedIn={!!user} locale={lang} />
+      <main className="flex-1">
+        <FindMyCabin q={q} city={city} searchType={searchType} matches={matches} airbnb={airbnb} signedIn={!!user} />
       </main>
       <Footer />
     </div>

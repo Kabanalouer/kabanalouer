@@ -69,7 +69,8 @@ export type ImportState =
   | { status: "idle" }
   | { status: "success"; listingId: string }
   | { status: "duplicate"; listingId: string }
-  | { status: "error"; message: string };
+  // `code` : type d'erreur pour la mesure (jamais affiché) — invalid_url, photos_rights, session, import_{statut HTTP}
+  | { status: "error"; message: string; code?: string };
 
 export async function submitImportRequest(
   _prev: ImportState,
@@ -80,26 +81,26 @@ export async function submitImportRequest(
   const t = await getTranslations("listings.new");
 
   if (!listingUrl) {
-    return { status: "error", message: t("errorNoUrl") };
+    return { status: "error", message: t("errorNoUrl"), code: "no_url" };
   }
   try {
     new URL(listingUrl);
   } catch {
-    return { status: "error", message: t("errorInvalidUrl") };
+    return { status: "error", message: t("errorInvalidUrl"), code: "invalid_url" };
   }
   if (!photosRightsConfirmed) {
-    return { status: "error", message: t("errorPhotosRights") };
+    return { status: "error", message: t("errorPhotosRights"), code: "photos_rights" };
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: t("errorSessionExpired") };
+  if (!user) return { status: "error", message: t("errorSessionExpired"), code: "session" };
 
   const tImport = await getTranslations("listings.import");
   const outcome = await importAirbnbListing(supabase, user.id, listingUrl, tImport);
 
   if (!outcome.ok) {
-    return { status: "error", message: outcome.error };
+    return { status: "error", message: outcome.error, code: `import_${outcome.status}` };
   }
   if (outcome.status === "duplicate") {
     return { status: "duplicate", listingId: outcome.listingId };

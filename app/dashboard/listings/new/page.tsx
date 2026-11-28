@@ -18,18 +18,18 @@ export const maxDuration = 90;
 export default async function NewListingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ import?: string; verifie?: string }>;
+  searchParams: Promise<{ import?: string; airbnb?: string; verifie?: string }>;
 }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  // Lien Airbnb saisi sur /devenir-hote : prérempli dans le formulaire d'import.
+  // Lien Airbnb saisi sur /devenir-hote (?import=) ou sur « Trouver mon chalet » (?airbnb=) : prérempli dans le formulaire d'import.
   const params = await searchParams;
-  const initialImportUrl = normalizeAirbnbInput(params.import ?? "");
+  const initialImportUrl = normalizeAirbnbInput(params.airbnb ?? params.import ?? "");
 
   if (!user) {
     const loginLocale = await getLocale();
     const query = [
-      initialImportUrl ? `import=${encodeURIComponent(initialImportUrl)}` : "",
+      initialImportUrl ? `${params.airbnb ? "airbnb" : "import"}=${encodeURIComponent(initialImportUrl)}` : "",
       params.verifie === "1" ? "verifie=1" : "",
     ].filter(Boolean).join("&");
     const target = `/dashboard/listings/new${query ? `?${query}` : ""}`;
@@ -37,7 +37,7 @@ export default async function NewListingPage({
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-[1200px]">
       <NewListingEntry initialImportUrl={initialImportUrl} />
     </div>
   );

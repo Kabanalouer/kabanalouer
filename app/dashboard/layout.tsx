@@ -6,6 +6,7 @@ import Navbar from "@/components/Navbar";
 import DashboardBottomNav from "@/components/dashboard/DashboardBottomNav";
 import ProfileCompletionBanner from "@/components/ProfileCompletionBanner";
 import FeedbackCard from "@/components/dashboard/FeedbackCard";
+import DashboardShell from "@/components/dashboard/DashboardShell";
 
 export default async function DashboardLayout({
   children,
@@ -27,14 +28,13 @@ export default async function DashboardLayout({
   const showProfileCompletionBanner = !!publishedListing && (!profile?.avatar_url || !profile?.bio);
 
   return (
-    <div className="min-h-screen bg-charcoal-50">
-      <Navbar />
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8">
-        {showProfileCompletionBanner && <ProfileCompletionBanner show />}
-        {children}
-        <FeedbackCard />
-      </main>
-      <DashboardBottomNav />
-    </div>
+    <DashboardShell
+      navbar={<Navbar />}
+      banner={showProfileCompletionBanner ? <ProfileCompletionBanner show /> : null}
+      feedback={<FeedbackCard />}
+      bottomNav={<DashboardBottomNav />}
+    >
+      {children}
+    </DashboardShell>
   );
 }

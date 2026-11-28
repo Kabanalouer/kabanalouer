@@ -3,6 +3,7 @@ import { buildListingPath } from "@/lib/listingUrl";
 import { firstPhotoUrl } from "@/lib/photo";
 import { maskEmail } from "@/lib/claims/maskedEmail";
 import { normalizeDest } from "@/lib/destinationSearch";
+import { airbnbRoomId } from "@/lib/listingImport";
 
 // Fiches non revendiquées déjà en ligne qui pourraient être celles d'un proprio qui arrive pour
 // inscrire son chalet : trouvées par CITQ (étape « Votre chalet est peut-être déjà sur Kabanalouer »)
@@ -16,6 +17,8 @@ export type UnclaimedMatch = {
   photo: string | null;
   path: string | null;
   maskedEmail: string | null;
+  // Voyageurs distincts qui ont écrit à cette fiche non réclamée (seulement posé par attachPendingRequests, page « Trouver mon chalet »)
+  pendingRequests?: number;
 };
 
 const COLUMNS = "id, title, title_en, city, region, photos, listing_number, custom_slug, claim_email";
@@ -119,4 +122,66 @@ export async function selectUnclaimedForEmail<T extends { id: string }>(columns:
 export async function findUnclaimedByEmail(email: string, locale: "fr" | "en"): Promise<UnclaimedMatch[]> {
   const rows = await selectUnclaimedForEmail<Row>(COLUMNS, email, 10);
   return rows.map((r) => toMatch(r, locale));
+}
+
+// ── Page « Trouver mon chalet » : recherche élargie (2026-11-29). La logique de réclamation n'a pas changé. ──
+
+// Recherche partielle sur le titre ou la ville : tous les mots saisis (3 lettres ou plus) doivent s'y trouver, sans tenir
+// compte des accents, des tirets ni des majuscules (« tremblant » trouve Mont-Tremblant, « bois rond » trouve « Chalets Bois Rond »).
+export async function findUnclaimedByText(query: string, locale: "fr" | "en"): Promise<UnclaimedMatch[]> {
+  const tokens = normalizeDest(query).split(" ").filter((w) => w.length >= 3);
+  if (tokens.length === 0) return [];
+  const { data } = await adminSupabase()
+    .from("listings")
+    .select(COLUMNS)
+    .eq("claim_status", "unclaimed")
+    .eq("is_published", true)
+    .eq("is_test", false)
+    .order("created_at", { ascending: true })
+    .limit(1000);
+  return ((data ?? []) as Row[])
+    .filter((r) => {
+      const hay = normalizeDest(`${r.title ?? ""} ${r.title_en ?? ""} ${r.city ?? ""}`);
+      return tokens.every((w) => hay.includes(w));
+    })
+    .slice(0, 24)
+    .map((r) => toMatch(r, locale));
+}
+
+// Lien Airbnb : fiches non réclamées dont l'adresse d'origine contient le même numéro d'annonce (rooms/{id}), quel que soit
+// le domaine (.ca, .fr, .com) ou les paramètres. Null = le lien n'est pas celui d'une annonce (pas de numéro).
+export async function findUnclaimedByAirbnb(link: string, locale: "fr" | "en"): Promise<UnclaimedMatch[] | null> {
+  const id = airbnbRoomId(link);
+  if (!id) return null;
+  const { data } = await adminSupabase()
+    .from("listings")
+    .select(COLUMNS)
+    .eq("claim_status", "unclaimed")
+    .eq("is_published", true)
+    .eq("is_test", false)
+    .ilike("import_source_url", `%/rooms/%${id}%`)
+    .limit(10);
+  return ((data ?? []) as Row[]).map((r) => toMatch(r, locale));
+}
+
+// Nombre de voyageurs qui ont déjà écrit à chaque fiche (messages reçus par le compte système, qui détient la fiche en attendant
+// son propriétaire). Les fiches sans demande gardent 0 : la page n'affiche rien dans ce cas.
+export async function attachPendingRequests(matches: UnclaimedMatch[]): Promise<UnclaimedMatch[]> {
+  if (matches.length === 0) return matches;
+  const admin = adminSupabase();
+  const { data: sys } = await admin.from("users").select("id").eq("is_system", true).limit(1);
+  const sysId = sys?.[0]?.id as string | undefined;
+  if (!sysId) return matches;
+  const { data } = await admin
+    .from("messages")
+    .select("listing_id, sender_id")
+    .eq("receiver_id", sysId)
+    .in("listing_id", matches.map((m) => m.id))
+    .limit(5000);
+  const senders = new Map<string, Set<string>>();
+  for (const m of (data ?? []) as { listing_id: string; sender_id: string }[]) {
+    if (!senders.has(m.listing_id)) senders.set(m.listing_id, new Set());
+    senders.get(m.listing_id)!.add(m.sender_id);
+  }
+  return matches.map((m) => ({ ...m, pendingRequests: senders.get(m.id)?.size ?? 0 }));
 }

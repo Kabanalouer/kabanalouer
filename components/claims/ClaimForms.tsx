@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -48,6 +49,11 @@ export function ClaimForm({
   const [status, setStatus] = useState<Status>("idle");
   // Fiches réellement mises en ligne à la revendication (brouillons seulement ; le reste attend dans Mes chalets)
   const [published, setPublished] = useState(0);
+
+  // Mesure : une réclamation par lien est terminée quand la page affiche la confirmation (nombre de fiches seulement, aucune donnée personnelle)
+  useEffect(() => {
+    if (status === "done") trackEvent("claim_complete", { count });
+  }, [status, count]);
 
   async function activate() {
     setStatus("submitting");
