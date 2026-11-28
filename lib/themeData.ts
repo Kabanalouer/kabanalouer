@@ -1,7 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { normalizePhotos } from "@/lib/photo";
-import { THEME_AMENITY_IDS, sortRows, type ThemeRow } from "@/lib/themeStats";
+import { THEME_AMENITY_IDS, sortRows, teleMatches, type ThemeRow } from "@/lib/themeStats";
 
 // Lecture des fiches d'un thème pour les pages thème (cache 24 h, comme demandé). Client service, côté serveur
 // seulement : le courriel au dossier (privé) sert uniquement à repérer un même exploitant, il n'est jamais renvoyé.
@@ -31,6 +31,11 @@ export function rowFromDb(raw: Raw): ThemeRow {
   const spaYear = spaEntry?.details?.disponibleAnnee;
   const saunaEntry = entries.find((a) => a.id === "sauna");
   const saunaAcces = str(saunaEntry?.details?.acces);
+  const wifiDetails = entries.find((a) => a.id === "wifi")?.details;
+  const wsEntry = entries.find((a) => a.id === "espace-travail");
+  const netRaw = str(wifiDetails?.connexion);
+  const cellRaw = str(wifiDetails?.cellulaire);
+  const wsRaw = str(wsEntry?.details?.espace);
   const evEntry = entries.find((a) => a.id === "borne-recharge-vr");
   const evNiveau = str(evEntry?.details?.niveau);
   const evConn = str(evEntry?.details?.connecteur);
@@ -71,6 +76,14 @@ export function rowFromDb(raw: Raw): ThemeRow {
     spaYear: typeof spaYear === "boolean" ? spaYear : null,
     sauna: !!saunaEntry,
     saunaAccess: saunaAcces === "Privé" ? "prive" : saunaAcces === "Partagé" ? "partage" : null,
+    ws: !!wsEntry,
+    wsKind: wsRaw === "Pièce fermée" ? "piece" : wsRaw === "Coin bureau" ? "coin" : wsRaw === "Table de travail" ? "table" : null,
+    weekly: wsEntry?.details?.semaine === true,
+    monthly: wsEntry?.details?.mois === true,
+    net: netRaw === "Fibre optique" ? "fibre" : netRaw === "Câble" ? "cable" : netRaw?.startsWith("Satellite") ? "satellite" : netRaw === "Cellulaire" ? "cellulaire" : netRaw === "DSL" ? "dsl" : netRaw === "Aucune" ? "aucun" : null,
+    down: typeof wifiDetails?.descente === "number" && wifiDetails.descente > 0 ? wifiDetails.descente : null,
+    up: typeof wifiDetails?.televersement === "number" && wifiDetails.televersement > 0 ? wifiDetails.televersement : null,
+    cell: cellRaw === "Bonne" ? "bonne" : cellRaw === "Faible" ? "faible" : cellRaw === "Aucune" ? "aucune" : null,
     ev: !!evEntry,
     evLevel: evNiveau?.startsWith("Niveau 1") ? 1 : evNiveau?.startsWith("Niveau 2") ? 2 : evNiveau?.startsWith("Niveau 3") ? 3 : null,
     evConnector: evConn === "J1772" ? "j1772" : evConn === "Tesla" ? "tesla" : evConn === "Les deux" ? "both" : null,
@@ -89,6 +102,7 @@ export function rowFromDb(raw: Raw): ThemeRow {
 
 export function rowMatchesTheme(r: ThemeRow, slug: string): boolean {
   if (slug === "chiens-acceptes") return r.dogs;
+  if (slug === "teletravail") return teleMatches(r);
   const ids = THEME_AMENITY_IDS[slug] ?? [];
   return (ids.includes("bord-eau") && r.direct) || (ids.includes("acces-lac") && r.lake) || (ids.includes("spa") && r.spa) || (ids.includes("sauna") && r.sauna) || (ids.includes("table-billard") && r.billiard) || (ids.includes("borne-recharge-vr") && r.ev);
 }
@@ -115,4 +129,4 @@ async function fetchThemeRows(slug: string): Promise<{ rows: ThemeRow[]; updated
 }
 
 // Même données pour tous les visiteurs : mises en cache 24 h (l'argument `slug` fait partie de la clé).
-export const getThemeData = unstable_cache(fetchThemeRows, ["theme-data-v6"], { revalidate: 86400 });
+export const getThemeData = unstable_cache(fetchThemeRows, ["theme-data-v7"], { revalidate: 86400 });

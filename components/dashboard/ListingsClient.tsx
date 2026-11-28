@@ -29,6 +29,16 @@ type Listing = {
   amenities?: unknown;
 };
 
+// Wifi ou espace de travail coché sans vitesse Internet : c'est le premier critère des télétravailleurs
+function teleDetailsMissing(l: Listing): boolean {
+  if (!Array.isArray(l.amenities)) return false;
+  const list = l.amenities as { id?: string; details?: Record<string, unknown> }[];
+  const hasTele = list.some((a) => a?.id === "wifi" || a?.id === "espace-travail");
+  if (!hasTele) return false;
+  const wifi = list.find((a) => a?.id === "wifi");
+  return !(typeof wifi?.details?.descente === "number" && wifi.details.descente > 0);
+}
+
 // Borne de recharge cochée sans aucun détail (niveau, connecteur, recharge) : les conducteurs de véhicules électriques filtrent là-dessus
 function evDetailsMissing(l: Listing): boolean {
   if (!Array.isArray(l.amenities)) return false;
@@ -152,6 +162,14 @@ export default function ListingsClient({ listings, reviews, scores, translationP
                       className="relative z-10 inline-flex items-center gap-1 text-warning-700 font-semibold underline underline-offset-2"
                     >
                       {t("evDetailsReminder")} {t("evDetailsAction")}
+                    </Link>
+                  )}
+                  {teleDetailsMissing(listing) && (
+                    <Link
+                      href={`${editHref}?section=equipements`}
+                      className="relative z-10 inline-flex items-center gap-1 text-warning-700 font-semibold underline underline-offset-2"
+                    >
+                      {t("teleDetailsReminder")} {t("teleDetailsAction")}
                     </Link>
                   )}
                   {translationPending[listing.id] && (

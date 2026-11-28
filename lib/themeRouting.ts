@@ -107,6 +107,9 @@ export function buildThemeMetadata(scope: ThemeScope): Metadata {
     bx.spa > 0 ? `${bx.spa} ${bx.spa === 1 ? "a" : "ont"} aussi un spa` : "",
   ].filter(Boolean);
   const billardInfos = theme.slug === "table-de-billard" && billiardPieces.length > 0 ? ` ${billiardPieces.join(", ")}.` : "";
+  const tl = stats.tele;
+  const teleFibre = theme.slug === "teletravail" && tl.typeKnown >= 0.3 * n && tl.fibre > 0 ? ` et ${tl.fibre} en fibre optique` : "";
+  const prixTele = stats.priceMin !== null ? ` À partir de ${frInt(stats.priceMin)} $/nuit.` : "";
   const ex = stats.ev;
   const evInfos =
     theme.slug === "borne-de-recharge" && ex.levelKnown >= 0.3 * n && ex.niveau2 > 0
@@ -132,6 +135,8 @@ export function buildThemeMetadata(scope: ThemeScope): Metadata {
           .replace("{chiensInfos}", chiensInfos)
           .replace("{saunaInfos}", saunaInfos)
           .replace("{evInfos}", evInfos)
+          .replace("{teleFibre}", teleFibre)
+          .replace("{prixTele}", prixTele)
           .replace("{billardInfos}", billardInfos)
           .replace("{saunaPrive}", saunaPrive)
       : `${n} ${theme.labelPlural} à louer ${place}${prix}. Lac, rivière ou fleuve : écrivez directement au propriétaire, sans frais de service.`

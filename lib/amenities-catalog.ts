@@ -16,6 +16,8 @@ export interface AmenityDetailField {
   optionsEn?: string[];
   placeholder?: string;
   placeholderEn?: string;
+  // Champs "number" seulement — saisie libre d'un nombre (ex. vitesse en Mbps) au lieu du compteur +/-.
+  freeInput?: boolean;
   // Champs "number" seulement — borne le compteur +/- pour qu'une valeur
   // saisie sans limite ne puisse jamais produire un résumé trop long.
   max?: number;
@@ -210,7 +212,31 @@ export const AMENITY_CATALOG: AmenityCatalogEntry[] = [
       { key: "horaires", type: "hours", label: "Horaires d'ouverture", labelEn: "Opening hours" },
     ],
   },
-  { id: "wifi", label: "Wifi", labelEn: "Wifi", categoryId: "divertissement", icon: "Wifi" },
+  {
+    id: "wifi",
+    label: "Wifi",
+    labelEn: "Wifi",
+    categoryId: "divertissement",
+    icon: "Wifi",
+    // Internet (déclaré par le proprio, facultatif) : le premier critère des télétravailleurs
+    detailSchema: [
+      {
+        key: "connexion", type: "single-select", label: "Type de connexion", labelEn: "Connection type",
+        options: ["Fibre optique", "Câble", "Satellite (ex. Starlink)", "Cellulaire", "DSL", "Aucune"],
+        optionsEn: ["Fiber", "Cable", "Satellite (e.g. Starlink)", "Cellular", "DSL", "None"],
+        summaryLabels: ["Fibre optique", "Câble", "Satellite", "Cellulaire", "DSL", "Pas d'Internet"],
+        summaryLabelsEn: ["Fiber", "Cable", "Satellite", "Cellular", "DSL", "No internet"],
+      },
+      { key: "descente", type: "number", label: "Vitesse de téléchargement", labelEn: "Download speed", max: 3000, freeInput: true, unit: "Mbps en téléchargement", unitEn: "Mbps download", placeholder: "Ex. 500", placeholderEn: "E.g. 500" },
+      { key: "televersement", type: "number", label: "Vitesse de téléversement", labelEn: "Upload speed", max: 3000, freeInput: true, unit: "Mbps en téléversement", unitEn: "Mbps upload", placeholder: "Ex. 100", placeholderEn: "E.g. 100" },
+      {
+        key: "cellulaire", type: "single-select", label: "Couverture cellulaire", labelEn: "Cell coverage",
+        options: ["Bonne", "Faible", "Aucune"], optionsEn: ["Good", "Weak", "None"],
+        summaryLabels: ["Bonne couverture cellulaire", "Couverture cellulaire faible", "Pas de couverture cellulaire"],
+        summaryLabelsEn: ["Good cell coverage", "Weak cell coverage", "No cell coverage"],
+      },
+    ],
+  },
   {
     id: "espace-travail",
     label: "Espace de travail (télétravail)",
@@ -219,10 +245,14 @@ export const AMENITY_CATALOG: AmenityCatalogEntry[] = [
     icon: "Laptop",
     detailSchema: [
       {
-        key: "acces", type: "single-select", label: "Accès", labelEn: "Access",
-        options: ["Privé", "Commun", "Privé et Commun"],
-        optionsEn: ["Private", "Shared", "Private and shared"],
+        key: "espace", type: "single-select", label: "Type d'espace de travail", labelEn: "Workspace type",
+        options: ["Pièce fermée", "Coin bureau", "Table de travail"],
+        optionsEn: ["Closed room", "Desk nook", "Work table"],
+        summaryLabels: ["Bureau dans une pièce fermée", "Coin bureau", "Table de travail"],
+        summaryLabelsEn: ["Office in a closed room", "Desk nook", "Work table"],
       },
+      { key: "semaine", type: "boolean", label: "Prix ou rabais à la semaine", labelEn: "Weekly rate or discount", summaryLabel: "Prix à la semaine", summaryLabelEn: "Weekly rate" },
+      { key: "mois", type: "boolean", label: "Prix ou rabais au mois", labelEn: "Monthly rate or discount", summaryLabel: "Prix au mois", summaryLabelEn: "Monthly rate" },
     ],
   },
 

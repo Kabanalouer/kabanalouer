@@ -1441,6 +1441,10 @@ export default function EditListingForm({
               <p className="text-sm font-medium text-charcoal-700 -mt-3 mb-4">
                 {tEdit("amenitiesAtLeast")} <Req />
               </p>
+              {form.amenities.some((a) => (a.id === "wifi" || a.id === "espace-travail")) &&
+                !form.amenities.some((a) => a.id === "wifi" && typeof a.details?.descente === "number" && a.details.descente > 0) && (
+                <p className="mb-4 rounded-xl bg-warning-50 px-4 py-3 text-sm text-warning-800">{tEdit("teleDetailsReminder")}</p>
+              )}
               {form.amenities.some((a) => a.id === "borne-recharge-vr" && !(a.details && (a.details.niveau || a.details.connecteur || a.details.recharge))) && (
                 <p className="mb-4 rounded-xl bg-warning-50 px-4 py-3 text-sm text-warning-800">{tEdit("evDetailsReminder")}</p>
               )}

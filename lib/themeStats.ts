@@ -30,6 +30,8 @@ export const THEME_AMENITY_IDS: Record<string, string[]> = {
   "avec-sauna": ["sauna"],
   "table-de-billard": ["table-billard"],
   "borne-de-recharge": ["borne-recharge-vr"],
+  // Télétravail : superset pour la recherche (espace de travail OU Wifi) ; la règle exacte est teleMatches()
+  teletravail: ["espace-travail", "wifi"],
   // Chiens acceptés : pas un équipement, une colonne (listings.dogs_allowed) ; voir THEME_FILTER_QUERY["chiens-acceptes"]._base
 };
 
@@ -78,6 +80,15 @@ export interface ThemeRow {
   evConnector: "j1772" | "tesla" | "both" | null;
   evFee: "included" | "paid" | null;
   evExclusive: boolean | null;
+  // Thème télétravail (Internet et espace de travail, déclarés par le proprio ; null = non renseigné)
+  ws: boolean; // équipement « Espace de travail » coché
+  wsKind: "piece" | "coin" | "table" | null;
+  weekly: boolean;
+  monthly: boolean;
+  net: "fibre" | "cable" | "satellite" | "cellulaire" | "dsl" | "aucun" | null;
+  down: number | null;
+  up: number | null;
+  cell: "bonne" | "faible" | "aucune" | null;
   // Thème chiens (listings.dogs_* ; null = non renseigné)
   dogMax: number | null;
   dogSize: "small" | "medium" | "all" | null;
@@ -150,11 +161,59 @@ export function pickDiverse(rows: ThemeRow[], limit = GRID_SIZE, perOwner = MAX_
   return picked.length >= limit ? picked : [...picked, ...left.slice(0, limit - picked.length)];
 }
 
-export interface RegionStat { region: string; count: number; priceFrom: number | null; yearRound: number; dogFree: number; saunaSpa: number; groupes: number; ev2: number }
-export interface CityStat { region: string; city: string; count: number; priceFrom: number | null; yearRound: number; dogFree: number; saunaSpa: number; groupes: number; ev2: number }
+export interface RegionStat { region: string; count: number; priceFrom: number | null; yearRound: number; dogFree: number; saunaSpa: number; groupes: number; ev2: number; fibre: number }
+export interface CityStat { region: string; city: string; count: number; priceFrom: number | null; yearRound: number; dogFree: number; saunaSpa: number; groupes: number; ev2: number; fibre: number }
+
+// Un chalet entre dans le thème télétravail s'il a un espace de travail OU une connexion déclarée de 50 Mbps ou plus en téléchargement
+export const TELE_MIN_DOWN = 50;
+export const TELE_VISIO_DOWN = 50;
+export const TELE_VISIO_UP = 10;
+export const TELE_FAST_DOWN = 100;
+export function teleMatches(r: Pick<ThemeRow, "ws" | "down">): boolean {
+  return r.ws || (r.down !== null && r.down >= TELE_MIN_DOWN);
+}
+export const teleVisio = (r: Pick<ThemeRow, "down" | "up">) => r.down !== null && r.down >= TELE_VISIO_DOWN && r.up !== null && r.up >= TELE_VISIO_UP;
+
+// Même règles lues directement sur la colonne `amenities` (recherche : une comparaison de nombres ne s'écrit pas en filtre SQL)
+function amenityDetails(amenities: unknown, id: string): Record<string, unknown> | null {
+  if (!Array.isArray(amenities)) return null;
+  const e = (amenities as { id?: string; details?: Record<string, unknown> }[]).find((a) => a?.id === id);
+  return e ? (e.details ?? {}) : null;
+}
+const numOf = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+export const THEME_CODE_BASE: Record<string, (amenities: unknown) => boolean> = {
+  teletravail: (am) => !!amenityDetails(am, "espace-travail") || (numOf(amenityDetails(am, "wifi")?.descente) ?? 0) >= TELE_MIN_DOWN,
+};
+export const THEME_CODE_FILTERS: Record<string, Record<string, (amenities: unknown) => boolean>> = {
+  teletravail: {
+    visio: (am) => {
+      const w = amenityDetails(am, "wifi");
+      return (numOf(w?.descente) ?? 0) >= TELE_VISIO_DOWN && (numOf(w?.televersement) ?? 0) >= TELE_VISIO_UP;
+    },
+  },
+};
 
 // Régions où le réseau de recharge public est plus clairsemé (valeurs de listings.region)
 export const EV_REMOTE_REGIONS = ["Gaspésie–Îles-de-la-Madeleine", "Côte-Nord", "Abitibi-Témiscamingue", "Saguenay–Lac-Saint-Jean", "Bas-Saint-Laurent"];
+
+// Chiffres propres au thème télétravail
+export interface TeleStats {
+  fibre: number;
+  rapide: number; // 100 Mbps ou plus en téléchargement
+  visio: number; // 50 Mbps ou plus en téléchargement et 10 Mbps ou plus en téléversement
+  downMedian: number | null;
+  pieceFermee: number;
+  semaine: number;
+  mois: number;
+  tarif: number; // prix à la semaine ou au mois
+  typeKnown: number;
+  downKnown: number;
+  upKnown: number;
+  wsKnown: number;
+  spa: number;
+  eau: number;
+  chiens: number;
+}
 
 // Chiffres propres au thème borne de recharge (calculés pour tous les thèmes, affichés seulement pour ce thème)
 export interface EvStats {
@@ -258,6 +317,7 @@ export interface ThemeStats {
   sauna: SaunaStats;
   billiard: BilliardStats;
   ev: EvStats;
+  tele: TeleStats;
   large: number; // chalets de LARGE_GROUP_GUESTS voyageurs ou plus
   pricedCount: number; // fiches avec un prix affiché
   updatedAt: string;
@@ -286,6 +346,30 @@ function spaStatsOf(rows: ThemeRow[]): SpaStats {
     bordEau: rows.filter((r) => r.spa && (r.direct || r.lake)).length,
     sauna: rows.filter((r) => r.spa && r.sauna).length,
     chiens: rows.filter((r) => r.spa && r.dogs).length,
+  };
+}
+
+const fibreOf = (rows: ThemeRow[]) => rows.filter((r) => r.net === "fibre").length;
+
+function teleStatsOf(rows: ThemeRow[]): TeleStats {
+  const t = rows.filter(teleMatches);
+  const downs = t.map((r) => r.down).filter((n): n is number => n !== null).sort((a, b) => a - b);
+  return {
+    fibre: fibreOf(t),
+    rapide: t.filter((r) => r.down !== null && r.down >= TELE_FAST_DOWN).length,
+    visio: t.filter(teleVisio).length,
+    downMedian: medianOf(downs),
+    pieceFermee: t.filter((r) => r.wsKind === "piece").length,
+    semaine: t.filter((r) => r.weekly).length,
+    mois: t.filter((r) => r.monthly).length,
+    tarif: t.filter((r) => r.weekly || r.monthly).length,
+    typeKnown: t.filter((r) => r.net !== null).length,
+    downKnown: downs.length,
+    upKnown: t.filter((r) => r.up !== null).length,
+    wsKnown: t.filter((r) => r.wsKind !== null).length,
+    spa: t.filter((r) => r.spa).length,
+    eau: t.filter((r) => r.direct || r.lake).length,
+    chiens: t.filter((r) => r.dogs).length,
   };
 }
 
@@ -394,12 +478,12 @@ export function computeStats(allRows: ThemeRow[], updatedAt: string, regionDb?: 
   }
 
   const byRegion: RegionStat[] = [...regionGroups.entries()]
-    .map(([region, list]) => ({ region, count: list.length, priceFrom: priceFromOf(list), yearRound: yearRoundOf(list), dogFree: dogFreeOf(list), saunaSpa: saunaSpaOf(list), groupes: groupesOf(list), ev2: ev2Of(list) }))
+    .map(([region, list]) => ({ region, count: list.length, priceFrom: priceFromOf(list), yearRound: yearRoundOf(list), dogFree: dogFreeOf(list), saunaSpa: saunaSpaOf(list), groupes: groupesOf(list), ev2: ev2Of(list), fibre: fibreOf(list) }))
     .sort((a, b) => b.count - a.count || a.region.localeCompare(b.region, "fr"));
   const byCity: CityStat[] = [...cityGroups.entries()]
     .map(([key, list]) => {
       const [region, cityName] = key.split("|");
-      return { region, city: cityName, count: list.length, priceFrom: priceFromOf(list), yearRound: yearRoundOf(list), dogFree: dogFreeOf(list), saunaSpa: saunaSpaOf(list), groupes: groupesOf(list), ev2: ev2Of(list) };
+      return { region, city: cityName, count: list.length, priceFrom: priceFromOf(list), yearRound: yearRoundOf(list), dogFree: dogFreeOf(list), saunaSpa: saunaSpaOf(list), groupes: groupesOf(list), ev2: ev2Of(list), fibre: fibreOf(list) };
     })
     .filter((c) => c.count >= MIN_LISTINGS_INDEXED)
     .sort((a, b) => b.count - a.count || a.city.localeCompare(b.city, "fr"));
@@ -430,6 +514,7 @@ export function computeStats(allRows: ThemeRow[], updatedAt: string, regionDb?: 
     sauna: saunaStatsOf(rows),
     billiard: billiardStatsOf(rows),
     ev: evStatsOf(rows),
+    tele: teleStatsOf(rows),
     large: rows.filter((r) => r.capacity >= LARGE_GROUP_GUESTS).length,
     pricedCount: sortedPrices.length,
     updatedAt,
@@ -481,6 +566,18 @@ export const THEME_FILTERS: Record<string, { param: "acces" | "filtre"; filters:
       { key: "deux", label: "2 chiens ou plus", suffix: "qui acceptent 2 chiens ou plus", test: (r) => (r.dogMax ?? 0) >= 2 },
       { key: "eau", label: "Au bord de l'eau", suffix: "au bord de l'eau", test: (r) => r.direct || r.lake },
       { key: "spa", label: "Avec spa", suffix: "avec spa", test: (r) => r.spa },
+    ],
+  },
+  teletravail: {
+    param: "filtre",
+    filters: [
+      { key: "fibre", label: "Fibre optique", suffix: "avec fibre optique", test: (r) => r.net === "fibre" },
+      { key: "visio", label: "Assez rapide pour la visio", suffix: "assez rapides pour la visio", test: (r) => teleVisio(r) },
+      { key: "piece", label: "Bureau fermé", suffix: "avec bureau fermé", test: (r) => r.wsKind === "piece" },
+      { key: "tarif", label: "Prix à la semaine ou au mois", suffix: "avec prix à la semaine ou au mois", test: (r) => r.weekly || r.monthly },
+      { key: "eau", label: "Au bord de l'eau", suffix: "au bord de l'eau", test: (r) => r.direct || r.lake },
+      { key: "spa", label: "Avec spa", suffix: "et spa", test: (r) => r.spa },
+      { key: "chiens", label: "Chiens acceptés", suffix: "qui acceptent les chiens", test: (r) => r.dogs },
     ],
   },
   "borne-de-recharge": {
@@ -560,6 +657,16 @@ export const THEME_FILTER_QUERY: Record<string, Record<string, FilterQuery>> = {
     eau: { or: [[{ id: "bord-eau" }], [{ id: "acces-lac" }]] },
     spa: { or: [[{ id: "spa" }]] },
   },
+  teletravail: {
+    fibre: { or: [[{ id: "wifi", details: { connexion: "Fibre optique" } }]] },
+    // « visio » : comparaison de nombres, appliquée en code (THEME_CODE_FILTERS)
+    visio: {},
+    piece: { or: [[{ id: "espace-travail", details: { espace: "Pièce fermée" } }]] },
+    tarif: { or: [[{ id: "espace-travail", details: { semaine: true } }], [{ id: "espace-travail", details: { mois: true } }]] },
+    eau: { or: [[{ id: "bord-eau" }], [{ id: "acces-lac" }]] },
+    spa: { or: [[{ id: "spa" }]] },
+    chiens: { dogs: true },
+  },
   "borne-de-recharge": {
     niveau2: { or: [[{ id: "borne-recharge-vr", details: { niveau: "Niveau 2 (240 V)" } }]] },
     incluse: { or: [[{ id: "borne-recharge-vr", details: { recharge: "Incluse" } }]] },
@@ -604,6 +711,16 @@ export function spaBadge(r: ThemeRow): string | null {
   return null;
 }
 
+// Badge télétravail : la vitesse quand elle existe (« Fibre · 500 Mbps », « 120 Mbps », « Satellite »), sinon le bureau (null = aucun)
+export function teleBadge(r: ThemeRow): string | null {
+  if (r.net === "fibre") return r.down !== null ? `Fibre · ${r.down} Mbps` : "Fibre";
+  if (r.down !== null) return `${r.down} Mbps`;
+  if (r.net === "satellite") return "Satellite";
+  if (r.wsKind === "piece") return "Bureau fermé";
+  if (r.wsKind === "coin") return "Coin bureau";
+  return null;
+}
+
 // Badge borne : les détails quand ils existent (« Niveau 2 · recharge incluse », « Niveau 2 · J1772 », « Prise 120 V »), sinon « Borne VE »
 export function evBadge(r: ThemeRow): string {
   const level = r.evLevel === 1 ? "Prise 120 V" : r.evLevel === 2 ? "Niveau 2" : r.evLevel === 3 ? "Niveau 3" : null;
@@ -637,5 +754,6 @@ export function themeBadge(themeSlug: string, r: ThemeRow): string | null {
   if (themeSlug === "avec-sauna") return saunaBadge(r);
   if (themeSlug === "table-de-billard") return billiardBadge(r);
   if (themeSlug === "borne-de-recharge") return evBadge(r);
+  if (themeSlug === "teletravail") return teleBadge(r);
   return themeSlug === "avec-spa" ? spaBadge(r) : accessBadge(r);
 }

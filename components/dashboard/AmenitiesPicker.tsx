@@ -95,6 +95,30 @@ function NumberField({ field, value, onChange, locale }: {
   const num = typeof value === "number" ? value : 0;
   const max = field.max ?? 99;
   const atMax = num >= max;
+  if (field.freeInput) {
+    return (
+      <label className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <span className="text-sm text-charcoal-700">{isEn ? field.labelEn : field.label}</span>
+        <span className="flex items-center gap-2">
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={max}
+            step={1}
+            value={num > 0 ? num : ""}
+            placeholder={isEn ? field.placeholderEn : field.placeholder}
+            onChange={(e) => {
+              const n = parseInt(e.target.value, 10);
+              onChange(Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : 0);
+            }}
+            className="w-24 rounded-lg border border-charcoal-200 px-3 py-1.5 text-right text-sm tabular-nums text-charcoal-800 focus:border-charcoal-500 focus:outline-none"
+          />
+          {field.unit && <span className="text-xs text-charcoal-500">{isEn ? (field.unitEn ?? field.unit) : field.unit}</span>}
+        </span>
+      </label>
+    );
+  }
   return (
     <div className="flex items-center justify-between">
       <span className="text-sm text-charcoal-700">{isEn ? field.labelEn : field.label}</span>

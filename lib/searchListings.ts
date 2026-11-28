@@ -4,7 +4,7 @@ import { normalizePhotos } from "@/lib/photo";
 import { getAmenityLabels, type AmenityValue } from "@/lib/amenities-catalog";
 import { PROMO_DISPLAY_COLUMNS, visiblePromoFilter } from "@/lib/promoLabel";
 import { PAGE_SIZE } from "@/lib/searchPaging";
-import { THEME_AMENITY_IDS, THEME_FILTER_QUERY } from "@/lib/themeStats";
+import { THEME_AMENITY_IDS, THEME_CODE_BASE, THEME_CODE_FILTERS, THEME_FILTER_QUERY } from "@/lib/themeStats";
 
 // Recherche de chalets (/chalets et /api/listings/geo) : la liste est paginée côté serveur
 // (une page = PAGE_SIZE fiches complètes), la carte épingle toutes les fiches de la recherche
@@ -190,6 +190,10 @@ export async function searchListings(
   const minBeds = f.minBeds ? parseInt(f.minBeds) : NaN;
   const filterByBeds = Number.isFinite(minBeds) && minBeds > 0;
   const wantedPage = Math.max(1, Math.floor(requestedPage) || 1);
+  // Règles du thème qui comparent des nombres (ex. 50 Mbps) : appliquées en code sur les équipements
+  const codeBase = f.theme ? THEME_CODE_BASE[f.theme] : undefined;
+  const codeSub = f.theme && f.sub ? THEME_CODE_FILTERS[f.theme]?.[f.sub] : undefined;
+  const filterByCode = !!(codeBase || codeSub);
 
   let pageRows: Row[] = [];
   let pins: ListingForMap[] = [];
@@ -197,14 +201,19 @@ export async function searchListings(
   let page = wantedPage;
   let roomsByListing: Record<string, RoomRow[]> = {};
 
-  if (filterByBeds) {
+  if (filterByBeds || filterByCode) {
     // Le nombre de lits vient des chambres, pas d'une colonne : on filtre en code, puis on découpe en pages.
-    const { data } = await listingsQuery(supabase, f, excludedIds, LIGHT_SELECT, false).limit(MAX_PINS);
+    const { data } = await listingsQuery(supabase, f, excludedIds, filterByCode ? `${LIGHT_SELECT}, amenities` : LIGHT_SELECT, false).limit(MAX_PINS);
     const lightRows = asRows(data);
     roomsByListing = await fetchRooms(supabase, lightRows.map((r) => r.id as string));
     const kept = lightRows.filter((r) => {
-      const beds = countBeds(roomsByListing[r.id as string]);
-      return beds !== null && beds >= minBeds;
+      if (filterByBeds) {
+        const beds = countBeds(roomsByListing[r.id as string]);
+        if (!(beds !== null && beds >= minBeds)) return false;
+      }
+      if (codeBase && !codeBase(r.amenities)) return false;
+      if (codeSub && !codeSub(r.amenities)) return false;
+      return true;
     });
     total = kept.length;
     page = Math.min(wantedPage, Math.max(1, Math.ceil(total / PAGE_SIZE)));

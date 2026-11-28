@@ -44,6 +44,7 @@ const SUB_PILL: Record<string, Record<string, string>> = {
   "avec-sauna": { spa: "spa", eau: "bord-eau", chiens: "dogs" },
   "table-de-billard": { spa: "spa", eau: "bord-eau", chiens: "dogs" },
   "borne-de-recharge": { spa: "spa", chiens: "dogs" },
+  teletravail: { spa: "spa", eau: "bord-eau", chiens: "dogs" },
 };
 
 const PILL =
@@ -76,7 +77,8 @@ export default function QuickFilters({ filters }: { filters: SearchFiltersState 
     (id === "bord-eau" && filters.theme === "bord-de-l-eau") ||
     (id === "spa" && filters.theme === "avec-spa") ||
     (id === "dogs" && filters.theme === "chiens-acceptes") ||
-    (id === "sauna" && filters.theme === "avec-sauna");
+    (id === "sauna" && filters.theme === "avec-sauna") ||
+    (id === "espace-travail" && filters.theme === "teletravail");
 
   const toggle = (id: string) => {
     // Pastille du thème lui-même : la retirer enlève le thème et sa sous-catégorie
