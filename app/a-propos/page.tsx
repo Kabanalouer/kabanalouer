@@ -4,7 +4,6 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PriceComparison from "@/components/PriceComparison";
 import FaqDetails from "@/components/FaqDetails";
-import AnchorLink from "@/components/home/AnchorLink";
 import { StandaloneCreateListingLink } from "@/components/devenir-hote/OwnerAccess";
 import { getTranslations, getLocale } from "next-intl/server";
 import type { Metadata } from "next";
@@ -126,12 +125,10 @@ export default async function AProposPage() {
             </h1>
             <p className="mt-6 max-w-[56ch] text-pretty text-[length:clamp(17px,1.6vw,20px)] leading-[1.55] text-[var(--fg-2)]">{tx(c.hero.sub)}</p>
             <div className="mt-9 flex w-full flex-wrap justify-center gap-3 max-[480px]:flex-col">
-              <AnchorLink href="#voyageurs" className={`${BTN} bg-[var(--fg-1)] text-white hover:opacity-90 max-[480px]:w-full`}>
+              <Link href={localePath("/chalets", locale)} className={`${BTN} bg-[var(--fg-1)] text-white hover:opacity-90 max-[480px]:w-full`}>
                 {tx(c.hero.btnTravelers)}
-              </AnchorLink>
-              <AnchorLink href="#proprios" className={`${BTN} bg-action text-white hover:bg-action-hover active:bg-action-press max-[480px]:w-full`}>
-                {tx(c.hero.btnOwners)}
-              </AnchorLink>
+              </Link>
+              {ownerCta("a_propos_hero", `${BTN} bg-action text-white hover:bg-action-hover active:bg-action-press max-[480px]:w-full`, tx(c.hero.btnOwners))}
             </div>
           </div>
         </section>
