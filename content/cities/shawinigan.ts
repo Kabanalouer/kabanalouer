@@ -1,0 +1,3 @@
+// Texte de la page ville Shawinigan (2026-11-29). Variables : {nVille}, {nEnv} (chalets à moins de 20 km), {voisines}.
+// Faits : MRC officielle (lib/municipalities.json) et lieux de content/geo/pois.ts. Pas de prix, d'horaire ni de nom de commerce.
+export const intro = "Shawinigan est une ville de la Mauricie, où se trouve la Cité de l'énergie. Le Parc national de la Mauricie est accessible depuis le secteur de Saint-Jean-des-Piles, à Shawinigan. Kabanalouer compte {nVille} chalet à Shawinigan et {nEnv} autres à moins de 20 km, notamment à {voisines}. Les fiches indiquent le spa, le bord de l'eau et les chiens acceptés. Écrivez directement au propriétaire pour confirmer les dates, le prix final et les conditions.";

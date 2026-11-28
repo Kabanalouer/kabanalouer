@@ -14,4 +14,7 @@ export interface RegionContent {
   chargerIntro: string;
   accessibleIntro: string;
   dealsIntro: string;
+  // Pages région (RegionLandingPage) : 1 ou 2 phrases par secteur (content/geo/sectors.ts) et 2 ou 3 phrases par saison
+  sectors?: Record<string, { idealFor: string }>;
+  seasons?: { hiver: string; printemps: string; ete: string; automne: string };
 }

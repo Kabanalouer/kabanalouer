@@ -1,0 +1,3 @@
+// Texte de la page ville Magog (2026-11-29). Variables : {nVille}, {nEnv} (chalets à moins de 20 km), {voisines}.
+// Faits : MRC officielle (lib/municipalities.json) et lieux de content/geo/pois.ts. Pas de prix, d'horaire ni de nom de commerce.
+export const intro = "Magog fait partie de la MRC Memphrémagog et se trouve à l'extrémité nord du lac Memphrémagog. Le Parc national du Mont-Orford est tout près, et la ville de Sherbrooke est à proximité. Kabanalouer compte {nVille} chalets à Magog et {nEnv} autres à moins de 20 km, notamment à {voisines}. Les fiches indiquent le spa, le bord de l'eau et les chiens acceptés. Écrivez directement au propriétaire pour confirmer les dates, le prix final et les conditions.";

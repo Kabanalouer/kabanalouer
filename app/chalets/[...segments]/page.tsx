@@ -14,8 +14,9 @@ import { slugify } from "@/lib/slugify";
 import { isKnownMunicipality } from "@/lib/municipalities";
 import { expandSaintSlug } from "@/lib/normalizeCityName";
 import { metaDescription, metaDescriptionWithCity, metaTitle } from "@/lib/metaText";
-import RegionLanding from "./_components/RegionLanding";
-import CityLanding from "./_components/CityLanding";
+import RegionLandingPage from "./_components/RegionLandingPage";
+import CityLandingPage from "./_components/CityLandingPage";
+import { buildRegionMetadata, buildCityMetadata } from "@/lib/placeRouting";
 import DogFriendlyLanding, { buildDogFriendlyMeta } from "./_components/DogFriendlyLanding";
 import { DOG_FRIENDLY_PATH_EN, DOG_FRIENDLY_PATH_FR, DOG_FRIENDLY_SLUG_EN, DOG_FRIENDLY_SLUG_FR } from "@/lib/dogPolicy";
 import AccessibleLanding, { buildAccessibleMeta } from "./_components/AccessibleLanding";
@@ -64,10 +65,10 @@ const DEFAULT_PHOTO =
 // - 3 segments : région/ville/nom-du-chalet (fiche canonique).
 interface Props {
   params: Promise<{ segments: string[] }>;
-  searchParams: Promise<{ checkin?: string; checkout?: string; capacity?: string; dogs?: string; preview?: string; type?: string; acces?: string; filtre?: string }>;
+  searchParams: Promise<{ checkin?: string; checkout?: string; capacity?: string; dogs?: string; preview?: string; type?: string; acces?: string; filtre?: string; theme?: string }>;
 }
 
-type SearchParams = { checkin?: string; checkout?: string; capacity?: string; dogs?: string; preview?: string; type?: string; acces?: string; filtre?: string };
+type SearchParams = { checkin?: string; checkout?: string; capacity?: string; dogs?: string; preview?: string; type?: string; acces?: string; filtre?: string; theme?: string };
 
 type ListingRow = Record<string, unknown> & {
   title: string | null;
@@ -287,43 +288,7 @@ export async function generateMetadata({ params }: Props) {
     // /chalets/[slug], EN sur /en/cabins/[slug]) puisque les slugs de région
     // divergent désormais entre les deux langues (voir lib/regions.ts).
     const region = isEn ? getRegionByEnSlug(slug) : getRegionBySlug(slug);
-    if (region) {
-      const rc = getRegionContent(region.slug);
-
-      const { count: activeListingCount } = await supabase
-        .from("listings")
-        .select("id", { count: "exact", head: true })
-        .eq("is_published", true)
-        .eq("region", region.dbValue);
-
-      // Titre/description personnalisés (regionsContent.ts) en priorité —
-      // le format générique n'est qu'un filet pour une région qui n'en a pas encore.
-      const title = isEn
-        ? (rc?.meta_title_en ?? `Cabin rental | ${region.nameEn}`)
-        : (rc?.meta_title_fr ?? `Location de chalet | ${region.name}`);
-      const description = isEn
-        ? (rc?.meta_description_en ?? `Find your cabin for rent ${rc?.locative_en ?? `in ${region.nameEn}`}, with no service fees.`)
-        : (rc?.meta_description_fr ?? `Trouvez votre chalet à louer ${region.locative}, sans frais de service.`);
-
-      return {
-        title,
-        description,
-        ...((activeListingCount ?? 0) < MIN_CHALETS_FOR_INDEX
-          ? { robots: { index: false, follow: true } }
-          : {}),
-        alternates: {
-          canonical: isEn ? `/en/cabins/${region.slugEn}` : `/chalets/${region.slug}`,
-          languages: { fr: `/chalets/${region.slug}`, en: `/en/cabins/${region.slugEn}`, "x-default": `/chalets/${region.slug}` },
-        },
-        openGraph: {
-          title,
-          description,
-          url: isEn ? `/en/cabins/${region.slugEn}` : `/chalets/${region.slug}`,
-          images: [{ url: region.heroImage, width: 1920, height: 1080, alt: isEn ? `Cabin rental ${rc?.locative_en ?? `in ${region.nameEn}`}` : `Chalet ${region.locative}` }],
-        },
-        twitter: { title, description, images: [region.heroImage] },
-      };
-    }
+    if (region) return buildRegionMetadata(region, locale);
 
     // Legacy listing URL (slug plat ou UUID) — la vraie page canonique à 3
     // segments a sa propre generateMetadata ; visiter cette URL ne produit de
@@ -357,27 +322,7 @@ export async function generateMetadata({ params }: Props) {
       .find((c) => slugify(c) === citySlug);
     if (!cityName) return {};
 
-    // Cible les requêtes "location chalet {ville}" / "cabin rental {ville}" —
-    // volontairement plus court/direct que le H1 de la page (voir CityLanding.tsx).
-    const title = isEn ? `Cabin rental in ${cityName}` : `Location de chalet à ${cityName}`;
-    const description = isEn
-      ? `Find your cabin for rent in ${cityName}, ${regionConfig.nameEn}. Direct contact with owners, no service fees.`
-      : `Trouvez votre chalet à louer à ${cityName}, ${regionConfig.name}. Contact direct avec les propriétaires, aucun frais de service.`;
-
-    const pathFr = `/chalets/${regionConfig.slug}/${citySlug}`;
-    const pathEn = `/en/cabins/${regionConfig.slugEn}/${citySlug}`;
-    const canonicalPath = isEn ? pathEn : pathFr;
-
-    return {
-      title,
-      description,
-      alternates: {
-        canonical: canonicalPath,
-        languages: { fr: pathFr, en: pathEn, "x-default": pathFr },
-      },
-      openGraph: { title, description, url: canonicalPath, images: [{ url: regionConfig.heroImage, width: 1920, height: 1080 }] },
-      twitter: { title, description, images: [regionConfig.heroImage] },
-    };
+    return buildCityMetadata(regionConfig, cityName, locale);
   }
 
   if (segments.length === 3) {
@@ -468,7 +413,7 @@ export default async function ChaletPage({ params, searchParams }: Props) {
   }
 
   if (segments.length === 2) {
-    return renderTwoSegments(segments as [string, string], isEn);
+    return renderTwoSegments(segments as [string, string], isEn, locale, sp);
   }
 
   if (segments.length === 3) {
@@ -490,7 +435,7 @@ async function renderSingleSegment(slug: string, locale: string, isEn: boolean, 
 
   // Region landing page — check before any DB query
   const regionConfig = isEn ? getRegionByEnSlug(slug) : getRegionBySlug(slug);
-  if (regionConfig) return <RegionLanding regionConfig={regionConfig} />;
+  if (regionConfig) return <RegionLandingPage region={regionConfig} theme={sp.theme} locale={locale} />;
 
   const supabase = await createClient();
 
@@ -562,7 +507,7 @@ async function renderSingleSegment(slug: string, locale: string, isEn: boolean, 
   );
 }
 
-async function renderTwoSegments([slug, citySlug]: [string, string], isEn: boolean) {
+async function renderTwoSegments([slug, citySlug]: [string, string], isEn: boolean, locale: string, sp: SearchParams) {
   const supabase = await createClient();
 
   // Ancien schéma /chalets/ville/[slug] (FR) ou /en/cabins/city/[slug] (EN) —
@@ -617,7 +562,7 @@ async function renderTwoSegments([slug, citySlug]: [string, string], isEn: boole
   // avec le repli déjà en place pour une région sans fiche active.
   if (!cityName) notFound();
 
-  return <CityLanding regionConfig={regionConfig} cityName={cityName} />;
+  return <CityLandingPage region={regionConfig} cityName={cityName} theme={sp.theme} locale={locale} />;
 }
 
 async function renderThreeSegments([slug, city, chaletSlug]: [string, string, string], locale: string, isEn: boolean, sp: SearchParams) {

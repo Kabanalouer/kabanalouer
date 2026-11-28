@@ -14,6 +14,12 @@ const content: RegionContent = {
   chargerIntro: "",
   accessibleIntro: "",
   dealsIntro: "",
+  seasons: {
+    hiver: "Mont-Édouard est une station de ski alpin à L'Anse-Saint-Jean. Les chalets de la région se louent pour le ski et la neige.",
+    printemps: "C'est le temps des sucres au Québec. Le Parc national du Fjord-du-Saguenay et le Parc national de la Pointe-Taillon ont des sentiers.",
+    ete: "Le Parc national de la Pointe-Taillon est sur les rives du lac Saint-Jean, et le Parc national du Fjord-du-Saguenay borde le fjord du Saguenay.",
+    automne: "Les forêts changent de couleur. Les deux parcs nationaux de la région se parcourent à pied.",
+  },
 };
 
 export default content;

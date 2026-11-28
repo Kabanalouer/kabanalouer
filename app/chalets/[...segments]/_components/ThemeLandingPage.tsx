@@ -1063,6 +1063,11 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
               ))}
             </p>
           )}
+          {level !== "national" && region && (
+            <p className="mt-4 text-sm text-[var(--fg-2)]">
+              <Link href={en ? `/en/cabins/${region.slugEn}` : `/chalets/${region.slug}`} className="font-semibold underline underline-offset-2">{fr(`Tous les chalets ${region.locative.replace(/^en Lanaudière/, "dans Lanaudière")}`)}</Link>
+            </p>
+          )}
           {level !== "national" && stats.count < 3 && (
             <p className="mt-4 text-sm text-[var(--fg-2)]">
               <Link href={themePath({ theme }, locale)} className="font-semibold underline underline-offset-2">{fr(`Voir tous les ${theme.labelPlural} au Québec`)}</Link>

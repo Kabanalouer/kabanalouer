@@ -1,0 +1,3 @@
+// Texte de la page ville Gaspé (2026-11-29). Variables : {nVille}, {nEnv} (chalets à moins de 20 km), {voisines}.
+// Faits : MRC officielle (lib/municipalities.json) et lieux de content/geo/pois.ts. Pas de prix, d'horaire ni de nom de commerce.
+export const intro = "Gaspé fait partie de la MRC La Côte-de-Gaspé. Le Parc national de Forillon, à l'extrémité de la péninsule de la Gaspésie, est sur le territoire de Gaspé. Kabanalouer compte {nVille} chalets à Gaspé. Les fiches indiquent le spa, le bord de l'eau et les chiens acceptés. Écrivez directement au propriétaire pour confirmer les dates, le prix final et les conditions.";

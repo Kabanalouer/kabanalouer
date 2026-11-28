@@ -1,0 +1,3 @@
+// Texte de la page ville Val-David (2026-11-29). Variables : {nVille}, {nEnv} (chalets à moins de 20 km), {voisines}.
+// Faits : MRC officielle (lib/municipalities.json) et lieux de content/geo/pois.ts. Pas de prix, d'horaire ni de nom de commerce.
+export const intro = "Val-David fait partie de la MRC Les Laurentides. Le parc linéaire Le P'tit Train du Nord traverse le village, un point d'arrêt pour le vélo, la marche et le ski de fond. Kabanalouer compte {nVille} chalets à Val-David et {nEnv} autres à moins de 20 km, notamment à {voisines}. Les fiches indiquent le spa, le bord de l'eau et les chiens acceptés. Écrivez directement au propriétaire pour confirmer les dates, le prix final et les conditions.";

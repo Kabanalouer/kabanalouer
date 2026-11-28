@@ -60,7 +60,7 @@ export interface ThemeContent {
   // Bloc éditorial des pages région : titre (« Le bord de l'eau » + lieu) et champ du texte dans content/regions/{région}.ts.
   // Texte vide = bloc non affiché.
   regionBlockTitle?: string;
-  regionIntroKey?: keyof Omit<RegionContent, "slug" | "name" | "preposition">;
+  regionIntroKey?: keyof Omit<RegionContent, "slug" | "name" | "preposition" | "sectors" | "seasons">;
   // Guide : page nationale seulement
   guide: ThemeGuide | ToProvide;
   faq: ThemeFaq | ToProvide;

@@ -20,6 +20,8 @@ import ReviewsList from "@/components/chalets/ReviewsList";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import RelatedListings from "@/components/chalets/RelatedListings";
+import { getDealsData } from "@/lib/dealsData";
+import { isCityIndexed } from "@/lib/placeStats";
 import ComboLinkChips from "./ComboLinkChips";
 import { COMBO_THEMES, activeThemesInCity, activeThemesInRegion, comboLinkLabel, comboPath, getComboIndex } from "@/lib/comboLandings";
 import { normalizePhotos } from "@/lib/photo";
@@ -99,6 +101,8 @@ export default async function ListingDetail({ listing, user, searchParams, local
   const cityBasePath = regionBasePath && listing.city
     ? `${regionBasePath}/${slugify(listing.city as string)}`
     : undefined;
+  // Le lien « ville » du fil d'Ariane n'existe que si la page ville est indexée (lib/placeStats.ts)
+  const cityIndexed = !!(regionConfig && listing.city && isCityIndexed((await getDealsData()).rows, regionConfig, listing.city as string));
   const regionDisplayName = regionConfig ? (isEn ? regionConfig.nameEn : regionConfig.name) : "";
 
   // Maillage : pages région × type et ville × type actives auxquelles ce
@@ -416,7 +420,7 @@ export default async function ListingDetail({ listing, user, searchParams, local
               </Link>
             </>
           )}
-          {cityBasePath && (
+          {cityBasePath && cityIndexed && (
             <>
               <span className="mx-2">›</span>
               <Link href={cityBasePath} className="inline-block py-2 -my-2 hover:text-primary hover:underline transition-colors">

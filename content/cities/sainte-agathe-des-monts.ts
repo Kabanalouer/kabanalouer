@@ -1,0 +1,3 @@
+// Texte de la page ville Sainte-Agathe-des-Monts (2026-11-29). Variables : {nVille}, {nEnv} (chalets à moins de 20 km), {voisines}.
+// Faits : MRC officielle (lib/municipalities.json) et lieux de content/geo/pois.ts. Pas de prix, d'horaire ni de nom de commerce.
+export const intro = "Sainte-Agathe-des-Monts fait partie de la MRC Les Laurentides et borde le lac des Sables. La Station Mont Tremblant et le Mont Saint-Sauveur sont accessibles en voiture depuis la ville. Kabanalouer compte {nVille} chalets à Sainte-Agathe-des-Monts et {nEnv} autres à moins de 20 km, notamment à {voisines}. Les fiches indiquent le spa, le bord de l'eau et les chiens acceptés. Écrivez directement au propriétaire pour confirmer les dates, le prix final et les conditions.";

@@ -8,6 +8,8 @@ import { DOG_FRIENDLY_PATH_EN, DOG_FRIENDLY_PATH_FR } from "@/lib/dogPolicy";
 import { ACCESSIBLE_PATH_EN, ACCESSIBLE_PATH_FR } from "@/lib/accessibility";
 import { DEALS_PATH_EN, DEALS_PATH_FR } from "@/lib/promoLabel";
 import { indexableDealsRegions, dealsPath } from "@/lib/dealsRouting";
+import { cityPath, regionPath } from "@/lib/placeRouting";
+import { indexedCities, isRegionIndexed } from "@/lib/placeStats";
 import { getDealsData } from "@/lib/dealsData";
 import { computeDealsStats } from "@/lib/dealsStats";
 import { AMENITY_LANDINGS, countAmenityLandingsWith } from "@/lib/amenityLandings";
@@ -120,34 +122,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return entries;
     });
 
-    // Ville → région (premier match retenu) : la page ville est maintenant
-    // rattachée à sa région dans l'URL (/chalets/[région]/[ville]), voir
-    // app/chalets/[...segments]/page.tsx.
-    const cityToRegionDbValue = new Map<string, string>();
-    for (const l of listings ?? []) {
-      const city = l.city as string | null;
-      const region = l.region as string | null;
-      if (!city || !region || !isKnownMunicipality(city)) continue;
-      if (!cityToRegionDbValue.has(city)) cityToRegionDbValue.set(city, region);
-    }
-    cityPages = [...cityToRegionDbValue.entries()].flatMap(([city, regionDbValue]) => {
-      const regionConfig = getRegionByDbValue(regionDbValue);
-      if (!regionConfig) return [];
-      return [
-        {
-          url: `${BASE}/chalets/${regionConfig.slug}/${slugify(city)}`,
-          lastModified: latestListingChange,
-          changeFrequency: "weekly" as const,
-          priority: 0.75,
-        },
-        {
-          url: `${BASE}/en/cabins/${regionConfig.slugEn}/${slugify(city)}`,
-          lastModified: latestListingChange,
-          changeFrequency: "weekly" as const,
-          priority: 0.75,
-        },
-      ];
-    });
+    // Pages ville indexées seulement (lib/placeStats.ts : 5 fiches et 2 exploitants, ou ville destination avec ses environs) ;
+    // lastmod = dernière lecture des fiches
+    const placeData = await getDealsData();
+    const placeModified = new Date(placeData.updatedAt);
+    cityPages = indexedCities(placeData.rows).flatMap((c) => [
+      { url: `${BASE}${cityPath(c.region, c.slug, "fr")}`, lastModified: placeModified, changeFrequency: "weekly" as const, priority: 0.75 },
+      { url: `${BASE}${cityPath(c.region, c.slug, "en")}`, lastModified: placeModified, changeFrequency: "weekly" as const, priority: 0.75 },
+    ]);
 
     // Pages thématiques (chiens acceptés, mobilité réduite) : même seuil que
     // les régions (noindex sinon,
@@ -228,13 +210,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!region) continue;
       activeCountByRegion.set(region, (activeCountByRegion.get(region) ?? 0) + 1);
     }
-    regionPages = getRegionSlugs().flatMap((slug) => {
-      const regionConfig = getRegionBySlug(slug);
-      const activeCount = regionConfig ? (activeCountByRegion.get(regionConfig.dbValue) ?? 0) : 0;
-      if (activeCount < MIN_CHALETS_FOR_INDEX || !regionConfig) return [];
+    // Pages région : 5 fiches et 2 exploitants au moins (sinon noindex, voir lib/placeStats.ts)
+    const regionsData = await getDealsData();
+    regionPages = REGIONS.flatMap((regionConfig) => {
+      if (!isRegionIndexed(regionsData.rows, regionConfig)) return [];
+      const lastModified = new Date(regionsData.updatedAt);
       return [
-        { url: `${BASE}/chalets/${regionConfig.slug}`,      lastModified: latestListingChange, changeFrequency: "daily" as const, priority: 0.7 },
-        { url: `${BASE}/en/cabins/${regionConfig.slugEn}`,  lastModified: latestListingChange, changeFrequency: "daily" as const, priority: 0.7 },
+        { url: `${BASE}${regionPath(regionConfig, "fr")}`, lastModified, changeFrequency: "daily" as const, priority: 0.7 },
+        { url: `${BASE}${regionPath(regionConfig, "en")}`, lastModified, changeFrequency: "daily" as const, priority: 0.7 },
       ];
     });
   } catch (err) {
