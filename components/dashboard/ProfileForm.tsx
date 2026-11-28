@@ -9,6 +9,11 @@ import { TEXT_LINK_CLASSNAME } from "@/lib/textLinkClassName";
 import { useAutosave } from "@/lib/useAutosave";
 import AutoTextarea from "@/components/AutoTextarea";
 import { normalizePhone } from "@/lib/phone";
+import { trackEvent } from "@/lib/analytics";
+import TurnstileWidget, { type TurnstileWidgetHandle } from "@/components/TurnstileWidget";
+
+// Même clé de site Cloudflare Turnstile que la connexion et l'inscription (la protection anti-robots de Supabase est active)
+const TURNSTILE_SITE_KEY = "0x4AAAAAADun6nA4SV0GHTM6";
 
 const inputCls =
   "w-full border border-[#ebebeb] rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition";
@@ -113,32 +118,46 @@ function EyeIcon({ open }: { open: boolean }) {
   );
 }
 
+// Champ de mot de passe NON contrôlé : la valeur est lue dans le champ lui-même quand on clique (FormData), pas dans un état React.
+// Un gestionnaire de mots de passe qui remplit le champ sans déclencher d'événement laissait l'état vide, et le site répondait
+// « au moins 8 caractères » devant un mot de passe de 14 (retour d'utilisateur n° 15, 2026-11-28).
 function PasswordInput({
-  value,
-  onChange,
+  id,
+  name,
   autoComplete,
   showLabel,
   hideLabel,
+  onCount,
+  describedBy,
+  invalid,
 }: {
-  value: string;
-  onChange: (v: string) => void;
+  id: string;
+  name: string;
   autoComplete?: string;
   showLabel: string;
   hideLabel: string;
+  onCount?: (n: number) => void;
+  describedBy?: string;
+  invalid?: boolean;
 }) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
       <input
+        id={id}
+        name={name}
         type={show ? "text" : "password"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onInput={onCount ? (e) => onCount((e.target as HTMLInputElement).value.length) : undefined}
         autoComplete={autoComplete}
+        autoCapitalize="off"
+        spellCheck={false}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         className="w-full border border-[#ebebeb] rounded-xl px-4 py-2.5 pr-10 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"
       />
       <button
         type="button"
-        onClick={() => setShow((s) => !s)}
+        onClick={() => setShow((v) => !v)}
         className="absolute inset-y-0 right-3 flex items-center text-charcoal-400 hover:text-charcoal-600 transition-colors"
         tabIndex={-1}
         aria-label={show ? hideLabel : showLabel}
@@ -370,29 +389,85 @@ export default function ProfileForm({
   };
 
   // ── Security ─────────────────────────────────────────────────────────────────
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [pwdSaving, setPwdSaving] = useState(false);
   const [pwdSaved, setPwdSaved] = useState(false);
-  const [pwdError, setPwdError] = useState("");
+  // Une erreur par champ, affichée sous le champ concerné (current | next | confirm | form)
+  const [pwdErrors, setPwdErrors] = useState<Partial<Record<"current" | "next" | "confirm" | "form", string>>>({});
+  const [newPwdLength, setNewPwdLength] = useState(0);
+  const pwdFormRef = useRef<HTMLFormElement>(null);
+  // Vérifier le mot de passe actuel appelle signInWithPassword : Supabase exige alors un jeton Turnstile (sans lui : captcha_failed,
+  // et le changement de mot de passe échouait pour tout le monde, même avec le bon mot de passe actuel).
+  const [pwdCaptcha, setPwdCaptcha] = useState<string | null>(null);
+  const pwdCaptchaRef = useRef<TurnstileWidgetHandle>(null);
 
-  const changePassword = async () => {
-    setPwdError("");
-    if (!currentPassword) { setPwdError(t("errorEnterCurrentPassword")); return; }
-    if (newPassword.length < 8) { setPwdError(t("errorPasswordLength")); return; }
-    if (newPassword !== confirmPassword) { setPwdError(t("errorPasswordMismatch")); return; }
-    setPwdSaving(true);
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password: currentPassword });
-    if (signInError) { setPwdError(t("errorCurrentPasswordWrong")); setPwdSaving(false); return; }
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    setPwdSaving(false);
-    if (error) setPwdError(error.message);
-    else {
-      setPwdSaved(true);
-      setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
-      setTimeout(() => setPwdSaved(false), 2500);
+  // Messages clairs à partir du code d'erreur de Supabase (jamais le texte anglais brut) : ce qui cloche, et quoi faire
+  const passwordUpdateMessage = (error: { code?: string; message?: string }, reasons?: string[]): string => {
+    const code = error.code ?? "";
+    const text = error.message ?? "";
+    if (code === "same_password" || /different from the old/i.test(text)) return t("errorSamePassword");
+    if (code === "weak_password" || /password should|weak/i.test(text)) {
+      if (reasons?.includes("pwned") || /known to be weak|easy to guess|pwned/i.test(text)) return t("errorPasswordPwned");
+      const min = text.match(/at least (\d+) characters/i)?.[1];
+      if (min) return t("errorPasswordTooShortServer", { min });
+      return t("errorPasswordRules");
     }
+    if (code === "over_request_rate_limit" || /rate limit/i.test(text)) return t("errorPasswordRate");
+    return t("errorPasswordGeneric");
+  };
+
+  const changePassword = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    // Valeurs lues dans les champs eux-mêmes : fiable même si un gestionnaire de mots de passe a rempli sans événement
+    const fd = new FormData(e.currentTarget);
+    const current = String(fd.get("current_password") ?? "");
+    const next = String(fd.get("new_password") ?? "");
+    const confirm = String(fd.get("confirm_password") ?? "");
+    setPwdSaved(false);
+
+    const errors: typeof pwdErrors = {};
+    if (!current) errors.current = t("errorEnterCurrentPassword");
+    if (!next) errors.next = t("errorEnterNewPassword");
+    else if (next.length < 8) errors.next = t("errorPasswordLength", { count: next.length });
+    else if (next === current) errors.next = t("errorSamePassword");
+    if (!confirm) errors.confirm = t("errorEnterConfirm");
+    else if (next && confirm !== next) errors.confirm = t("errorPasswordMismatch");
+    setPwdErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      trackEvent("password_change_error", { error_type: errors.next ? "new_password" : errors.confirm ? "confirm" : "current_empty" });
+      return;
+    }
+
+    if (!pwdCaptcha) {
+      setPwdErrors({ form: t("errorPasswordCaptcha") });
+      return;
+    }
+    setPwdSaving(true);
+    // Jeton à usage unique : on le retire avant l'appel, le widget en redemande un nouveau ensuite
+    const captchaToken = pwdCaptcha;
+    setPwdCaptcha(null);
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password: current, options: { captchaToken } });
+    pwdCaptchaRef.current?.reset();
+    if (signInError) {
+      setPwdSaving(false);
+      const wrong = signInError.code === "invalid_credentials" || /invalid login/i.test(signInError.message);
+      trackEvent("password_change_error", { error_type: wrong ? "current_wrong" : "verify_failed" });
+      setPwdErrors(wrong ? { current: t("errorCurrentPasswordWrong") } : { form: t("errorPasswordVerify") });
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ password: next });
+    setPwdSaving(false);
+    if (error) {
+      const reasons = (error as { reasons?: string[] }).reasons;
+      trackEvent("password_change_error", { error_type: (error as { code?: string }).code ?? "update_failed" });
+      setPwdErrors({ form: passwordUpdateMessage(error as { code?: string; message?: string }, reasons) });
+      return;
+    }
+    setPwdSaved(true);
+    pwdFormRef.current?.reset();
+    pwdCaptchaRef.current?.reset();
+    setNewPwdLength(0);
+    trackEvent("password_change_success");
+    setTimeout(() => setPwdSaved(false), 2500);
   };
 
   // ── Notifications ────────────────────────────────────────────────────────────
@@ -740,30 +815,40 @@ export default function ProfileForm({
 
       {/* ── Sécurité ──────────────────────────────────────────────────────── */}
       <Section title={t("security")}>
-        <div>
-          <label className="block text-sm font-medium text-charcoal-700 mb-1.5">{t("currentPassword")}</label>
-          <PasswordInput value={currentPassword} onChange={setCurrentPassword} autoComplete="current-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-charcoal-700 mb-1.5">{t("newPassword")}</label>
-          <PasswordInput value={newPassword} onChange={setNewPassword} autoComplete="new-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} />
-          <p className="text-xs text-charcoal-400 mt-1">{t("passwordMinLength")}</p>
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-charcoal-700 mb-1.5">{t("confirmPassword")}</label>
-          <PasswordInput value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} />
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={changePassword}
-            disabled={pwdSaving}
-            className="bg-action text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-action-hover transition-colors disabled:opacity-50"
-          >
-            {pwdSaving ? t("changingPassword") : pwdSaved ? t("passwordChanged") : t("changePassword")}
-          </button>
-          <ErrorMsg msg={pwdError} />
-        </div>
+        <form ref={pwdFormRef} onSubmit={changePassword} noValidate className="space-y-4">
+          {/* Identifiant du compte : permet à Chrome, Safari et aux gestionnaires de mots de passe de savoir quel mot de passe on change */}
+          <input type="text" name="username" autoComplete="username" defaultValue={email} readOnly tabIndex={-1} aria-hidden="true" className="sr-only" />
+          <div>
+            <label htmlFor="pwd-current" className="block text-sm font-medium text-charcoal-700 mb-1.5">{t("currentPassword")}</label>
+            <PasswordInput id="pwd-current" name="current_password" autoComplete="current-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} describedBy={pwdErrors.current ? "pwd-current-err" : undefined} invalid={!!pwdErrors.current} />
+            {pwdErrors.current && <p id="pwd-current-err" className="text-sm text-error-500 mt-1.5" role="alert">{pwdErrors.current}</p>}
+          </div>
+          <div>
+            <label htmlFor="pwd-new" className="block text-sm font-medium text-charcoal-700 mb-1.5">{t("newPassword")}</label>
+            <PasswordInput id="pwd-new" name="new_password" autoComplete="new-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} onCount={setNewPwdLength} describedBy={pwdErrors.next ? "pwd-new-err" : "pwd-new-hint"} invalid={!!pwdErrors.next} />
+            <p id="pwd-new-hint" className="text-xs text-charcoal-400 mt-1">
+              {t("passwordMinLength")}
+              {newPwdLength > 0 && <> {t("passwordCount", { count: newPwdLength })}</>}
+            </p>
+            {pwdErrors.next && <p id="pwd-new-err" className="text-sm text-error-500 mt-1.5" role="alert">{pwdErrors.next}</p>}
+          </div>
+          <div>
+            <label htmlFor="pwd-confirm" className="block text-sm font-medium text-charcoal-700 mb-1.5">{t("confirmPassword")}</label>
+            <PasswordInput id="pwd-confirm" name="confirm_password" autoComplete="new-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} describedBy={pwdErrors.confirm ? "pwd-confirm-err" : undefined} invalid={!!pwdErrors.confirm} />
+            {pwdErrors.confirm && <p id="pwd-confirm-err" className="text-sm text-error-500 mt-1.5" role="alert">{pwdErrors.confirm}</p>}
+          </div>
+          <TurnstileWidget ref={pwdCaptchaRef} sitekey={TURNSTILE_SITE_KEY} onSuccess={(token) => setPwdCaptcha(token)} onReset={() => setPwdCaptcha(null)} />
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={pwdSaving || !pwdCaptcha}
+              className="bg-action text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-action-hover transition-colors disabled:opacity-50"
+            >
+              {pwdSaving ? t("changingPassword") : pwdSaved ? t("passwordChanged") : t("changePassword")}
+            </button>
+            {pwdErrors.form && <p className="text-sm text-error-500" role="alert">{pwdErrors.form}</p>}
+          </div>
+        </form>
       </Section>
 
       {/* ── Langue ────────────────────────────────────────────────────────── */}
