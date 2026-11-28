@@ -8,6 +8,7 @@ import { DOG_FRIENDLY_PATH_EN, DOG_FRIENDLY_PATH_FR } from "@/lib/dogPolicy";
 import { ACCESSIBLE_PATH_EN, ACCESSIBLE_PATH_FR } from "@/lib/accessibility";
 import { DEALS_PATH_EN, DEALS_PATH_FR } from "@/lib/promoLabel";
 import { getThemeLinkVisibility } from "@/lib/themeLinks";
+import { getDealsData } from "@/lib/dealsData";
 import { REGIONS } from "@/lib/regions";
 import { AMENITY_LANDINGS, type AmenityLandingKey } from "@/lib/amenityLandings";
 
@@ -35,22 +36,30 @@ function FooterLogo() {
 }
 
 export default async function Footer() {
-  const [t, tc, locale, show] = await Promise.all([
+  const [t, tc, locale, show, { rows }] = await Promise.all([
     getTranslations("footer"),
     getTranslations("consent"),
     getLocale(),
     getThemeLinkVisibility(),
+    getDealsData(),
   ]);
   const isEn = locale === "en";
 
-  // Sous-pied de page : liens vers les pages région et thématiques qui ont
-  // au moins un chalet publié (voir lib/themeLinks.ts). Rangée masquée si vide.
-  const regionLinks = REGIONS
-    .filter((r) => show.activeRegionSlugs.includes(r.slug))
-    .map((r) => ({
-      href: isEn ? `/en/cabins/${r.slugEn}` : `/chalets/${r.slug}`,
-      label: isEn ? r.nameEn : r.name,
-    }));
+  // Sous-pied de page : les 8 régions qui ont le plus de chalets publiés (même source que les pages région), puis « Toutes les
+  // régions » (/regions). Les types : pages thématiques qui ont au moins un chalet (voir lib/themeLinks.ts). Rangée masquée si vide.
+  const countByRegion = new Map<string, number>();
+  for (const r of rows) countByRegion.set(r.region, (countByRegion.get(r.region) ?? 0) + 1);
+  const regionLinks = [
+    ...REGIONS
+      .filter((r) => show.activeRegionSlugs.includes(r.slug))
+      .sort((a, b) => (countByRegion.get(b.dbValue) ?? 0) - (countByRegion.get(a.dbValue) ?? 0) || a.name.localeCompare(b.name, "fr"))
+      .slice(0, 8)
+      .map((r) => ({
+        href: isEn ? `/en/cabins/${r.slugEn}` : `/chalets/${r.slug}`,
+        label: isEn ? r.nameEn : r.name,
+      })),
+    ...(show.regions ? [{ href: localePath("/regions", locale), label: t("travelers.regions") }] : []),
+  ];
   const typeLinks = [
     ...(show.dogFriendly ? [{ href: isEn ? DOG_FRIENDLY_PATH_EN : DOG_FRIENDLY_PATH_FR, label: t("travelers.dogFriendly") }] : []),
     ...(show.accessible ? [{ href: isEn ? ACCESSIBLE_PATH_EN : ACCESSIBLE_PATH_FR, label: t("travelers.accessible") }] : []),

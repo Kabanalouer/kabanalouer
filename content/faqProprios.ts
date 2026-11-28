@@ -136,11 +136,6 @@ export const FAQ_PROPRIOS: Record<"fr" | "en", FaqProprioContent> = {
         title: "Ma fiche est déjà en ligne",
         items: [
           {
-            id: "pourquoi-mon-chalet-est-deja-sur-kabanalouer",
-            q: "Pourquoi mon chalet est-il déjà sur Kabanalouer ?",
-            a: "Pour que les voyageurs trouvent des chalets partout au Québec dès le départ, nous avons créé des fiches à partir d'informations publiques (nom, description, photos et numéro CITQ) de chalets dont le propriétaire n'avait pas encore de compte. Elles sont identifiées comme « fiche non activée ». Vous pouvez la réclamer gratuitement, ou la faire retirer.",
-          },
-          {
             id: "comment-reclamer-ma-fiche",
             q: "Comment réclamer ma fiche ?",
             a: "Cherchez-la avec « Trouver ma fiche » (par le nom du chalet ou la ville), puis cliquez sur « C'est mon chalet ». On envoie un lien de validation à l'adresse courriel au dossier, affichée en partie masquée. Si vous n'y avez plus accès, créez un compte et envoyez-nous une copie de votre permis CITQ : nous vérifions votre demande. Une fois la fiche à vous, vous pouvez la modifier et répondre aux voyageurs.",
@@ -372,11 +367,6 @@ export const FAQ_PROPRIOS: Record<"fr" | "en", FaqProprioContent> = {
         id: "fiche-deja-en-ligne",
         title: "My listing is already online",
         items: [
-          {
-            id: "pourquoi-mon-chalet-est-deja-sur-kabanalouer",
-            q: "Why is my cabin already on Kabanalouer?",
-            a: "So that travelers can find cabins across Quebec from day one, we created listings from public information (name, description, photos and CITQ number) for cabins whose owner didn't have an account yet. They are labeled “unclaimed listing”. You can claim it for free, or have it removed.",
-          },
           {
             id: "comment-reclamer-ma-fiche",
             q: "How do I claim my listing?",
