@@ -113,6 +113,8 @@
     "evDetailsAction": "Add the details",
     "teleDetailsReminder": "Add your internet speed: it is the first thing remote workers look for.",
     "teleDetailsAction": "Add the speed",
+    "accessMentionReminder": "Your listing mentions accessibility. Fill in the Accessibility section (9 features) to appear on the accessible cabins page.",
+    "accessMentionAction": "Fill in the Accessibility section",
     "heading": "My cabins",
     "createListing": "Create a listing",
     "editHeading": "Edit my listing",

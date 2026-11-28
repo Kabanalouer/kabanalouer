@@ -60,6 +60,8 @@ export interface AmenityCatalogEntry {
   categoryId: string;
   icon: string;
   detailSchema?: AmenityDetailField[];
+  // Équipement géré ailleurs (ex. certification Kéroul, dans la section Accessibilité) : jamais proposé dans la liste d'équipements
+  hidden?: boolean;
 }
 
 // Format cible d'un élément de listings.amenities (jsonb) — remplace l'ancien
@@ -542,6 +544,19 @@ export const AMENITY_CATALOG: AmenityCatalogEntry[] = [
     ],
   },
 
+  // Certification Kéroul : saisie dans la section Accessibilité, jamais dans la liste d'équipements
+  {
+    id: "certification-keroul",
+    label: "Certification Kéroul",
+    labelEn: "Kéroul certification",
+    categoryId: "masque",
+    icon: "Check",
+    hidden: true,
+    detailSchema: [
+      { key: "niveau", type: "single-select", label: "Niveau", labelEn: "Level", options: ["Accessible", "Partiellement accessible"], optionsEn: ["Accessible", "Partially accessible"] },
+    ],
+  },
+
   // Sécurité
   { id: "detecteur-fumee", label: "Détecteur de fumée", labelEn: "Smoke detector", categoryId: "securite", icon: "Siren" },
   { id: "detecteur-co", label: "Détecteur de monoxyde de carbone", labelEn: "Carbon monoxide detector", categoryId: "securite", icon: "Siren" },
@@ -605,7 +620,7 @@ export function getAmenityLabel(id: string, locale: string): string {
 }
 
 export function getAmenityLabels(amenities: AmenityValue[], locale: string): string[] {
-  return amenities.map((a) => getAmenityLabel(a.id, locale));
+  return amenities.filter((a) => !getAmenityCatalogEntry(a.id)?.hidden).map((a) => getAmenityLabel(a.id, locale));
 }
 
 export function getAmenityCategoryLabel(categoryId: string, locale: string): string {

@@ -97,3 +97,28 @@ export const ACCESSIBLE_SLUG_FR = "accessible-mobilite-reduite";
 export const ACCESSIBLE_SLUG_EN = "wheelchair-accessible";
 export const ACCESSIBLE_PATH_FR = `/chalets/${ACCESSIBLE_SLUG_FR}`;
 export const ACCESSIBLE_PATH_EN = `/en/cabins/${ACCESSIBLE_SLUG_EN}`;
+
+// ── Certification Kéroul (facultative, déclarée par le proprio) ──
+// Stockée comme un équipement masqué « certification-keroul » dans listings.amenities (aucune migration) :
+// details.niveau = « Accessible » ou « Partiellement accessible ». Texte seulement, jamais le logo de Kéroul.
+export const KEROUL_AMENITY_ID = "certification-keroul";
+export type KerouLevel = "accessible" | "partiel";
+
+export function kerouLevelOf(amenities: unknown): KerouLevel | null {
+  if (!Array.isArray(amenities)) return null;
+  const e = (amenities as { id?: string; details?: Record<string, unknown> }[]).find((a) => a?.id === KEROUL_AMENITY_ID);
+  const niveau = e?.details?.niveau;
+  return niveau === "Accessible" ? "accessible" : niveau === "Partiellement accessible" ? "partiel" : null;
+}
+
+export function kerouLabel(level: KerouLevel, locale: string): string {
+  if (locale === "en") return level === "accessible" ? "Kéroul certified · accessible" : "Kéroul certified · partially accessible";
+  return level === "accessible" ? "Certifié Kéroul · accessible" : "Certifié Kéroul · partiellement accessible";
+}
+
+// Une annonce non marquée accessible dont le texte parle d'accessibilité (rappel dans l'Espace proprio). Mots forts seulement :
+// « rampe de mise à l'eau » ou « accessible en toute saison » ne comptent pas.
+const ACCESS_MENTION = /mobilit[ée]\s+r[ée]duite|\bPMR\b|reduced mobility|fauteuil\s+roulant|wheelchair|k[ée]roul|acc[èe]s\s+universel|universal access|rampe\s+d['’]acc[èe]s|handicap/i;
+export function mentionsAccessibility(...texts: (string | null | undefined)[]): boolean {
+  return ACCESS_MENTION.test(texts.filter(Boolean).join(" "));
+}

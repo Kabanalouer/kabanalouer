@@ -113,6 +113,8 @@
     "evDetailsAction": "Préciser la borne",
     "teleDetailsReminder": "Indiquez votre vitesse Internet : c'est le premier critère des télétravailleurs.",
     "teleDetailsAction": "Indiquer la vitesse",
+    "accessMentionReminder": "Votre annonce mentionne l'accessibilité. Remplissez la section Accessibilité (9 éléments) pour apparaître dans la page des chalets accessibles.",
+    "accessMentionAction": "Remplir la section Accessibilité",
     "heading": "Mes chalets",
     "createListing": "Créer une annonce",
     "editHeading": "Modifier mon annonce",

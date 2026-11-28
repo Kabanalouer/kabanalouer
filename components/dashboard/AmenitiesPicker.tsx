@@ -458,6 +458,7 @@ export default function AmenitiesPicker({
   const normalizedSearch = normalizeForSearch(search.trim());
   const filteredCatalog = useMemo(() => {
     return AMENITY_CATALOG.filter((entry) => {
+      if (entry.hidden) return false;
       if (activeCategory && entry.categoryId !== activeCategory) return false;
       if (!normalizedSearch) return true;
       const label = isEn ? entry.labelEn : entry.label;

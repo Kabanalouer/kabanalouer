@@ -1,6 +1,7 @@
 "use client";
 
 import { trackEvent } from "@/lib/analytics";
+import { KEROUL_AMENITY_ID, kerouLevelOf, type KerouLevel } from "@/lib/accessibility";
 import { useState, useRef, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -1825,7 +1826,7 @@ export default function EditListingForm({
                   )}
                 </InfoBlock>
 
-                <InfoBlock title={tEdit("infoBlockAccessibility")}>
+                <InfoBlock id="accessibilite" title={tEdit("infoBlockAccessibility")}>
                   <SettingRow label={tEdit("reducedMobilityLabel")}>
                     <ToggleField value={form.reduced_mobility} onChange={(v) => set("reduced_mobility", v)} tEdit={tEdit} />
                   </SettingRow>
@@ -1835,6 +1836,16 @@ export default function EditListingForm({
                       onChange={(v) => set("accessibility_features", v)}
                       tEdit={tEdit}
                       locale={locale}
+                      keroul={kerouLevelOf(form.amenities)}
+                      onKeroulChange={(level) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          amenities: [
+                            ...prev.amenities.filter((a) => a.id !== KEROUL_AMENITY_ID),
+                            ...(level ? [{ id: KEROUL_AMENITY_ID, details: { niveau: level === "accessible" ? "Accessible" : "Partiellement accessible" } }] : []),
+                          ],
+                        }))
+                      }
                     />
                   )}
                 </InfoBlock>
@@ -2415,11 +2426,13 @@ function DogPolicyFields({ max, sizeLimit, feeType, feeAmount, onChange, tEdit, 
   );
 }
 
-function AccessibilityFields({ value, onChange, tEdit, locale }: {
+function AccessibilityFields({ value, onChange, tEdit, locale, keroul, onKeroulChange }: {
   value: AccessibilityFeatureId[];
   onChange: (v: AccessibilityFeatureId[]) => void;
   tEdit: TEditFn;
   locale: string;
+  keroul: KerouLevel | null;
+  onKeroulChange: (level: KerouLevel | null) => void;
 }) {
   const isEn = locale === "en";
   const toggle = (id: AccessibilityFeatureId) =>
@@ -2457,6 +2470,27 @@ function AccessibilityFields({ value, onChange, tEdit, locale }: {
           </div>
         </fieldset>
       ))}
+      <fieldset>
+        <legend className="block text-sm font-medium text-charcoal-700 mb-1">{isEn ? "Kéroul certification (optional)" : "Certification Kéroul (facultatif)"}</legend>
+        <p className="mb-2 text-xs text-charcoal-500">
+          {isEn
+            ? "Kéroul is the Quebec organization that assesses tourist places on site. Fill this in only if your cabin is certified."
+            : "Kéroul est l'organisme québécois qui évalue les lieux touristiques sur place. Ne remplissez ce champ que si votre chalet est certifié."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {([[null, isEn ? "None" : "Aucune"], ["partiel", isEn ? "Partially accessible" : "Partiellement accessible"], ["accessible", "Accessible"]] as [KerouLevel | null, string][]).map(([lvl, label]) => (
+            <button
+              key={String(lvl)}
+              type="button"
+              aria-pressed={keroul === lvl}
+              onClick={() => onKeroulChange(lvl)}
+              className={`rounded-full border-2 px-4 py-2 text-sm transition-colors ${keroul === lvl ? "border-primary bg-primary/5 font-medium text-charcoal-800" : "border-[#ebebeb] bg-white text-charcoal-600 hover:border-charcoal-300"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
     </div>
   );
 }

@@ -20,8 +20,8 @@ import { getAmenityLabels, type AmenityValue } from "@/lib/amenities-catalog";
 import { REGIONS, getRegionByDbValue } from "@/lib/regions";
 import {
   ACCESSIBILITY_COLUMNS, ACCESSIBILITY_GROUPS, ACCESSIBLE_PATH_EN, ACCESSIBLE_PATH_FR,
-  accessibilityFeatureLabel, accessibilityShortSummary, parseAccessibility,
-  type AccessibilityFeatureId, type AccessibilityInfo,
+  accessibilityFeatureLabel, accessibilityShortSummary, kerouLabel, kerouLevelOf, parseAccessibility,
+  type AccessibilityFeatureId, type AccessibilityInfo, type KerouLevel,
 } from "@/lib/accessibility";
 
 // Page SEO/GEO « location chalet accessible mobilité réduite »
@@ -29,15 +29,17 @@ import {
 // Même patron que DogFriendlyLanding.tsx : réponses de la FAQ calculées sur
 // les vraies fiches, jamais un chiffre inventé.
 
-type AccessibleListing = Listing & { accessibility: AccessibilityInfo };
+type AccessibleListing = Listing & { accessibility: AccessibilityInfo; keroul: KerouLevel | null };
 
 function plural(n: number, one: string, other: string) {
   return n > 1 ? other : one;
 }
 
-export function buildAccessibleMeta(isEn: boolean) {
+export function buildAccessibleMeta(isEn: boolean, count = 0) {
   return {
-    title: isEn ? "Accessible cabin rentals for reduced mobility in Quebec" : "Location de chalet accessible aux personnes à mobilité réduite",
+    title: isEn
+      ? "Accessible cabin rentals for reduced mobility in Quebec"
+      : `Chalet à louer accessible aux personnes à mobilité réduite au Québec${count >= 10 ? ` · ${count} chalets` : ""}`,
     description: isEn
       ? "Find a cabin for rent in Quebec adapted to people with reduced mobility: step-free entrance, roll-in shower, grab bars, full ground floor. Details on every listing, direct contact with owners."
       : "Trouvez un chalet à louer au Québec adapté aux personnes à mobilité réduite : entrée de plain-pied, douche sans seuil, barres d'appui, rez-de-chaussée complet. Détails sur chaque fiche, contact direct avec les propriétaires.",
@@ -76,9 +78,13 @@ export default async function AccessibleLanding() {
     photos: normalizePhotos(l.photos).map((p) => p.url),
     tags: Array.isArray(l.amenities) ? getAmenityLabels(l.amenities as AmenityValue[], locale).slice(0, 3) : [],
     accessibility: parseAccessibility(l as Record<string, unknown>),
+    keroul: kerouLevelOf(l.amenities),
   }));
+  // Les plus complètes d'abord (nombre d'éléments présents, décroissant) ; « Accessible, détails sur la fiche » sans éléments en dernier
+  listings.sort((a, b) => b.accessibility.features.length - a.accessibility.features.length);
 
   const count = listings.length;
+  const nKeroul = listings.filter((l) => l.keroul !== null).length;
   const withFeature = (id: AccessibilityFeatureId) => listings.filter((l) => l.accessibility.features.includes(id)).length;
   const showerCount = withFeature("step_free_shower");
   const groundFloorCount = withFeature("ground_floor_living");
@@ -130,11 +136,15 @@ export default async function AccessibleLanding() {
     : [
         {
           question: "Comment trouver un chalet accessible aux personnes à mobilité réduite au Québec ?",
-          answer: `Tous les chalets de cette page ont été déclarés accessibles par leur propriétaire${count > 0 ? ` (${count} ${plural(count, "chalet", "chalets")} en ce moment)` : ""}. Chaque fiche détaille l'entrée, la salle de bain, la chambre et la circulation. Vous pouvez aussi activer le filtre « Accessible aux personnes à mobilité réduite » dans la recherche.`,
+          answer: `Tous les chalets de cette page ont été déclarés accessibles par leur propriétaire${count > 0 ? ` (${count} ${plural(count, "chalet", "chalets")} en ce moment)` : ""}. Chaque fiche détaille l'entrée, la salle de bain, la chambre et la circulation. Vous pouvez aussi activer le filtre « Accessible aux personnes à mobilité réduite » dans la recherche. Certains chalets sont aussi certifiés par Kéroul, l'organisme québécois de référence en tourisme accessible.`,
         },
         {
           question: "Quels critères d'accessibilité sont indiqués ?",
           answer: `Les propriétaires peuvent préciser 9 éléments répartis en 3 zones : ${criteriaList}.`,
+        },
+        {
+          question: "Qu'est-ce que la certification Kéroul ?",
+          answer: `Kéroul est un organisme québécois qui évalue l'accessibilité des lieux touristiques sur place et les classe « accessible » ou « partiellement accessible ». ${nKeroul > 0 ? `${nKeroul} ${plural(nKeroul, "chalet", "chalets")} sur Kabanalouer ${plural(nKeroul, "est certifié", "sont certifiés")}.` : "Aucun chalet de Kabanalouer n'est certifié pour l'instant."}`,
         },
         ...(count > 0
           ? [
@@ -156,10 +166,12 @@ export default async function AccessibleLanding() {
         { title: "Share your needs", body: "Describe your needs in your first message: the owner can confirm what fits and what doesn't." },
       ]
     : [
-        { title: "Comparez les mesures", body: "La largeur des portes, les seuils et l'espace de rotation sont indiqués en centimètres et en pouces. Comparez-les à votre fauteuil ou à votre marchette." },
-        { title: "Demandez des photos", body: "Des photos de l'entrée, de la douche et de la chambre permettent de valider l'aménagement avant de réserver." },
-        { title: "Pensez au trajet jusqu'à la porte", body: "Informez-vous sur le chemin entre le stationnement et l'entrée : gravier, pente, déneigement l'hiver." },
-        { title: "Précisez vos besoins", body: "Décrivez vos besoins dès le premier message : le propriétaire peut confirmer ce qui convient et ce qui ne convient pas." },
+        { title: "Comparez les mesures à votre fauteuil", body: "La largeur des portes, la hauteur des seuils et l'espace de rotation sont indiqués en centimètres et en pouces. Mesurez votre fauteuil ou votre marchette (largeur et rayon de rotation) et comparez avant d'écrire au propriétaire." },
+        { title: "Du stationnement à la porte", body: "Le chemin compte autant que l'entrée : gravier, pente, marches de patio, éclairage le soir. L'hiver, demandez qui déneige l'allée et la rampe, et à quel moment." },
+        { title: "La salle de bain, point par point", body: "Douche sans seuil, banc de douche, barres d'appui près de la toilette et dans la douche, hauteur de la toilette, espace libre sous le lavabo. Demandez une photo de chacun." },
+        { title: "Tout au rez-de-chaussée ?", body: "Vérifiez qu'au moins une chambre, une salle de bain, la cuisine et le salon sont accessibles sans marches. Un chalet « partiellement accessible » peut avoir des chambres à l'étage pour le reste du groupe." },
+        { title: "La certification Kéroul", body: "Kéroul est l'organisme québécois de référence en tourisme accessible. Il évalue les lieux sur place et les classe « accessible » ou « partiellement accessible ». Quand un chalet est certifié, la fiche l'indique." },
+        { title: "Autour du chalet", body: "Demandez si le terrain, la terrasse, le quai ou la plage sont accessibles, et s'il y a du matériel sur place (fauteuil de plage, lève-personne, banc de douche). Certains propriétaires en prêtent." },
       ];
 
   const breadcrumbJsonLd = {
@@ -238,8 +250,8 @@ export default async function AccessibleLanding() {
         crumbs={[{ label: isEn ? "Cabins" : "Chalets", href: localePath("/chalets", locale) }, { label: isEn ? "Accessible" : "Mobilité réduite" }]}
         title={isEn ? "Accessible cabin rentals for people with reduced mobility" : "Location de chalet accessible aux personnes à mobilité réduite"}
         intro={isEn
-          ? "Cabins in Quebec adapted to people with reduced mobility. Every listing details the entrance, bathroom, bedroom and circulation, with measurements."
-          : "Des chalets au Québec adaptés aux personnes à mobilité réduite. Chaque fiche détaille l'entrée, la salle de bain, la chambre et la circulation, avec les mesures."}
+          ? `Kabanalouer lists ${count} ${plural(count, "cabin", "cabins")} declared accessible by their owner in Quebec. Each listing shows which of 9 measured features are present: step-free entrance, door of at least 32 in (81 cm), roll-in shower, grab bars, 60 in (150 cm) turning space, full ground floor and more.${nKeroul > 0 ? ` ${nKeroul} ${plural(nKeroul, "is", "are")} also Kéroul certified.` : ""} You write directly to the owner to confirm the measurements, with no service fees.`
+          : `Kabanalouer liste ${count} ${plural(count, "chalet déclaré", "chalets déclarés")} accessible${count > 1 ? "s" : ""} par leur propriétaire au Québec. Pour chacun, la fiche indique lesquels de 9 éléments mesurés sont présents : entrée de plain-pied, porte d'au moins 81 cm, douche sans seuil, barres d'appui, espace de rotation de 150 cm, rez-de-chaussée complet et plus.${nKeroul > 0 ? ` ${nKeroul} ${plural(nKeroul, "est aussi certifié", "sont aussi certifiés")} par Kéroul.` : ""} Vous écrivez directement au propriétaire pour confirmer les mesures, sans frais de service.`}
         icon={<AccessibilityIcon className="w-6 h-6" />}
       >
         <SearchBar />
@@ -293,11 +305,37 @@ export default async function AccessibleLanding() {
                       <span className="truncate">{summary}</span>
                     </p>
                   )}
+                  {listing.keroul && (
+                    <p className="mt-1 text-sm font-medium text-charcoal-700">{kerouLabel(listing.keroul, locale)}</p>
+                  )}
                 </div>
               );
             })}
           </div>
         )}
+      </section>
+
+      {/* ── Bannière proprios ── */}
+      <section className="bg-inverse text-white">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-center md:justify-between md:py-14 lg:px-8">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-white/70">{isEn ? "Are you an owner?" : "Vous êtes proprio ?"}</p>
+            <h2 className="mt-2 text-heading-2 font-bold text-white">
+              {isEn ? "Is your cabin accessible? Add it for free" : "Votre chalet est accessible ? Ajoutez-le gratuitement"}
+            </h2>
+            <p className="mt-3 text-base text-white/80">
+              {isEn
+                ? "Travelers with reduced mobility have very few choices. List the 9 features of your cabin and be among the first they find."
+                : "Les voyageurs à mobilité réduite ont très peu de choix. Indiquez les 9 éléments de votre chalet et soyez parmi les premiers qu'ils trouvent."}
+            </p>
+          </div>
+          <Link
+            href={localePath("/signup?role=host&next=%2Fdashboard%2Flistings%2Fnew", locale)}
+            className="inline-flex shrink-0 items-center justify-center rounded-full bg-action px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-action-hover"
+          >
+            {isEn ? "Add my cabin" : "Ajouter mon chalet"}
+          </Link>
+        </div>
       </section>
 
       {/* ── By region ── */}
@@ -307,15 +345,23 @@ export default async function AccessibleLanding() {
             {isEn ? "Accessible cabins by region" : "Chalets accessibles par région"}
           </h2>
           <div className="flex flex-wrap gap-2">
-            {regionCounts.map(({ region, count: n }) => (
-              <Link
-                key={region.slug}
-                href={regionComboPaths.get(region.slug) ?? searchPath(region.dbValue)}
-                className="px-4 py-2 rounded-full border border-charcoal-100 text-sm text-charcoal-700 hover:border-primary hover:text-primary hover:bg-primary/5 transition-colors"
-              >
-                {isEn ? region.nameEn : region.name} ({n})
-              </Link>
-            ))}
+            {regionCounts.map(({ region, count: n }) => {
+              const href = regionComboPaths.get(region.slug);
+              const label = `${isEn ? region.nameEn : region.name} (${n})`;
+              return href ? (
+                <Link
+                  key={region.slug}
+                  href={href}
+                  className="px-4 py-2 rounded-full border border-charcoal-100 text-sm text-charcoal-700 hover:border-primary hover:text-primary hover:bg-primary/5 transition-colors"
+                >
+                  {label}
+                </Link>
+              ) : (
+                <span key={region.slug} className="px-4 py-2 rounded-full border border-charcoal-100 text-sm text-charcoal-600">
+                  {label}
+                </span>
+              );
+            })}
           </div>
         </section>
       )}
@@ -348,6 +394,11 @@ export default async function AccessibleLanding() {
                     <li key={f.id} className="flex gap-2">
                       <svg className="w-5 h-5 text-primary shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                       <span>{isEn ? f.labelEn : f.label}</span>
+                      {count >= 5 && (
+                        <span className="ml-auto shrink-0 pl-2 text-sm text-charcoal-400">
+                          {withFeature(f.id)} {isEn ? plural(withFeature(f.id), "cabin", "cabins") : plural(withFeature(f.id), "chalet", "chalets")}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -370,7 +421,7 @@ export default async function AccessibleLanding() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div>
           <h2 className="text-heading-2 font-bold text-charcoal-800 mb-8">
-            {isEn ? "Before booking an accessible cabin" : "Avant de réserver un chalet accessible"}
+            {isEn ? "Before booking an accessible cabin" : "Choisir un chalet accessible"}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {tips.map((tip) => (

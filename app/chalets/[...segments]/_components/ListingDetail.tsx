@@ -41,7 +41,7 @@ import { formatPrice } from "@/lib/formatPrice";
 import { DOGS_MAX_LIMIT, dogPolicyDetails, parseDogPolicy, parseDogsParam } from "@/lib/dogPolicy";
 import PawIcon from "@/components/PawIcon";
 import AccessibilityIcon from "@/components/AccessibilityIcon";
-import { accessibleLabel, groupAccessibilityFeatures, parseAccessibility } from "@/lib/accessibility";
+import { accessibleLabel, groupAccessibilityFeatures, kerouLabel, kerouLevelOf, parseAccessibility } from "@/lib/accessibility";
 
 const DEFAULT_PHOTO =
   "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=800&q=80";
@@ -612,6 +612,9 @@ export default async function ListingDetail({ listing, user, searchParams, local
                       <AccessibilityIcon className="w-5 h-5 text-charcoal-400 shrink-0 mt-0.5" />
                       <div className="min-w-0">
                         <span>{accessibleLabel(locale)}</span>
+                        {kerouLevelOf(listing.amenities) && (
+                          <p className="mt-1 text-sm font-medium text-charcoal-700">{kerouLabel(kerouLevelOf(listing.amenities) as "accessible" | "partiel", locale)}</p>
+                        )}
                         {accessibilityGroups.map((group) => (
                           <div key={group.title} className="mt-2">
                             <p className="text-sm font-medium text-charcoal-600">{group.title}</p>

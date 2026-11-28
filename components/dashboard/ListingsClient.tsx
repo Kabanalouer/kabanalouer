@@ -9,6 +9,7 @@ import { buildListingPath } from "@/lib/listingUrl";
 import { formatDecimal } from "@/lib/formatNumber";
 import { localePath } from "@/lib/localePath";
 import { getRegionByDbValue } from "@/lib/regions";
+import { mentionsAccessibility } from "@/lib/accessibility";
 
 type Listing = {
   id: string;
@@ -27,6 +28,8 @@ type Listing = {
   dogs_fee_type?: string | null;
   dogs_fee_amount?: number | null;
   amenities?: unknown;
+  description?: string | null;
+  reduced_mobility?: boolean | null;
 };
 
 // Wifi ou espace de travail coché sans vitesse Internet : c'est le premier critère des télétravailleurs
@@ -162,6 +165,14 @@ export default function ListingsClient({ listings, reviews, scores, translationP
                       className="relative z-10 inline-flex items-center gap-1 text-warning-700 font-semibold underline underline-offset-2"
                     >
                       {t("evDetailsReminder")} {t("evDetailsAction")}
+                    </Link>
+                  )}
+                  {!listing.reduced_mobility && mentionsAccessibility(listing.title, listing.description) && (
+                    <Link
+                      href={`${editHref}?section=infos#accessibilite`}
+                      className="relative z-10 inline-flex items-center gap-1 text-warning-700 font-semibold underline underline-offset-2"
+                    >
+                      {t("accessMentionReminder")} {t("accessMentionAction")}
                     </Link>
                   )}
                   {teleDetailsMissing(listing) && (

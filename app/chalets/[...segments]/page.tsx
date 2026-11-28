@@ -224,12 +224,12 @@ export async function generateMetadata({ params }: Props) {
     }
 
     if (slug === (isEn ? ACCESSIBLE_SLUG_EN : ACCESSIBLE_SLUG_FR)) {
-      const { title, description } = buildAccessibleMeta(isEn);
       const { count: accessibleCount } = await supabase
         .from("listings")
         .select("id", { count: "exact", head: true })
         .eq("is_published", true)
         .eq("reduced_mobility", true);
+      const { title, description } = buildAccessibleMeta(isEn, accessibleCount ?? 0);
       const canonical = isEn ? ACCESSIBLE_PATH_EN : ACCESSIBLE_PATH_FR;
       return {
         title,
