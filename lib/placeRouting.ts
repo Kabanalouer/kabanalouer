@@ -6,6 +6,7 @@ import { frInt, fr } from "@/lib/frTypography";
 import type { RegionConfig } from "@/lib/regions";
 import { slugify } from "@/lib/slugify";
 import { SITE_URL } from "@/lib/siteUrl";
+import { seoDescription, seoTitle } from "@/lib/seoText";
 import { translateStrings } from "@/lib/translateTheme";
 import {
   computePlaceStats, formatDrive, isCityIndexed, isRegionIndexed, nearbyRows, nearestOrigin,
@@ -63,16 +64,17 @@ export async function buildRegionMetadata(region: RegionConfig, locale = "fr"): 
   const en = locale === "en";
   const indexed = isRegionIndexed(rows, region);
   const url = `${SITE_URL}${regionPath(region, locale)}`;
+  const t = seoTitle(title);
   return {
-    title,
-    description,
+    title: t.meta,
+    description: seoDescription(description),
     ...(indexed ? {} : { robots: { index: false, follow: true } }),
     alternates: {
       canonical: regionPath(region, locale),
       languages: { fr: regionPath(region, "fr"), en: regionPath(region, "en"), "x-default": regionPath(region, "fr") },
     },
-    openGraph: { title: `${title} | Kabanalouer`, description, url, siteName: "Kabanalouer", locale: en ? "en_CA" : "fr_CA", type: "website", images: [{ url: region.heroImage, width: 1920, height: 1080 }] },
-    twitter: { card: "summary_large_image", title: `${title} | Kabanalouer`, description, images: [region.heroImage] },
+    openGraph: { title: t.og, description: seoDescription(description), url, siteName: "Kabanalouer", locale: en ? "en_CA" : "fr_CA", type: "website", images: [{ url: region.heroImage, width: 1920, height: 1080 }] },
+    twitter: { card: "summary_large_image", title: t.og, description: seoDescription(description), images: [region.heroImage] },
   };
 }
 
@@ -105,15 +107,16 @@ export async function buildCityMetadata(region: RegionConfig, cityName: string, 
   const citySlug = slugify(cityName);
   const canonicalPath = indexed ? cityPath(region, citySlug, locale) : regionPath(region, locale);
   const url = `${SITE_URL}${canonicalPath}`;
+  const t = seoTitle(title);
   return {
-    title,
-    description,
+    title: t.meta,
+    description: seoDescription(description),
     ...(indexed ? {} : { robots: { index: false, follow: true } }),
     alternates: {
       canonical: canonicalPath,
       languages: { fr: cityPath(region, citySlug, "fr"), en: cityPath(region, citySlug, "en"), "x-default": cityPath(region, citySlug, "fr") },
     },
-    openGraph: { title: `${title} | Kabanalouer`, description, url, siteName: "Kabanalouer", locale: en ? "en_CA" : "fr_CA", type: "website", images: [{ url: region.heroImage, width: 1920, height: 1080 }] },
-    twitter: { card: "summary_large_image", title: `${title} | Kabanalouer`, description, images: [region.heroImage] },
+    openGraph: { title: t.og, description: seoDescription(description), url, siteName: "Kabanalouer", locale: en ? "en_CA" : "fr_CA", type: "website", images: [{ url: region.heroImage, width: 1920, height: 1080 }] },
+    twitter: { card: "summary_large_image", title: t.og, description: seoDescription(description), images: [region.heroImage] },
   };
 }

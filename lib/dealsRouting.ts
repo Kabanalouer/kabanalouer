@@ -4,6 +4,8 @@ import { DEALS_SLUG_EN, DEALS_SLUG_FR } from "@/lib/promoLabel";
 import { getDealsData } from "@/lib/dealsData";
 import { computeDealsStats, isDealsRegionIndexed, type DealRow, type DealsStats } from "@/lib/dealsStats";
 import { translateStrings } from "@/lib/translateTheme";
+import { seoDescription, seoTitle } from "@/lib/seoText";
+import { themeImage } from "@/lib/themeImages";
 import { fr, frInt } from "@/lib/frTypography";
 import { SITE_URL } from "@/lib/siteUrl";
 
@@ -69,16 +71,20 @@ export async function buildDealsMetadata(scope: DealsScope, locale = "fr"): Prom
   }
   const { index, canonicalPath } = indexingOfDeals(scope, locale);
   const url = `${SITE_URL}${canonicalPath}`;
+  const t = seoTitle(title);
+  description = seoDescription(description);
+  const image = themeImage("deals");
+  const ogImages = image ? { images: [{ url: image, width: 1600, height: 900 }] } : {};
   return {
-    title,
+    title: t.meta,
     description,
     ...(index ? {} : { robots: { index: false, follow: true } }),
     alternates: {
       canonical: canonicalPath,
       languages: { fr: dealsPath(region, "fr"), en: dealsPath(region, "en"), "x-default": dealsPath(region, "fr") },
     },
-    openGraph: { title: `${title} | Kabanalouer`, description, url, siteName: "Kabanalouer", locale: en ? "en_CA" : "fr_CA", type: "website" },
-    twitter: { card: "summary_large_image", title: `${title} | Kabanalouer`, description },
+    openGraph: { title: t.og, description, url, siteName: "Kabanalouer", locale: en ? "en_CA" : "fr_CA", type: "website", ...ogImages },
+    twitter: { card: "summary_large_image", title: t.og, description, ...(image ? { images: [image] } : {}) },
   };
 }
 

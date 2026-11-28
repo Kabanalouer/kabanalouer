@@ -14,6 +14,8 @@ import { slugify } from "@/lib/slugify";
 import { isKnownMunicipality } from "@/lib/municipalities";
 import { expandSaintSlug } from "@/lib/normalizeCityName";
 import { metaDescription, metaDescriptionWithCity, metaTitle } from "@/lib/metaText";
+import { splitListingTitle } from "@/lib/splitListingTitle";
+import { truncateToLastWord } from "@/lib/aiText";
 import RegionLandingPage from "./_components/RegionLandingPage";
 import CityLandingPage from "./_components/CityLandingPage";
 import { buildRegionMetadata, buildCityMetadata } from "@/lib/placeRouting";
@@ -348,15 +350,25 @@ export async function generateMetadata({ params }: Props) {
 
     const rawTitle = (isEn && data.title_en) ? data.title_en : data.title;
     const rawDesc = (isEn && data.description_en) ? data.description_en : data.description;
-    const regionLabel = isEn && data.region
-      ? getRegionByDbValue(data.region as string)?.nameEn ?? data.region
-      : data.region;
+    // Nom d'affichage de la région (jamais la valeur brute de la base : « Québec (ville et région) »)
+    const regionCfg = data.region ? getRegionByDbValue(data.region as string) : undefined;
+    const regionLabel = regionCfg ? (isEn ? regionCfg.nameEn : regionCfg.name) : data.region;
     const cleanTitle = metaTitle(rawTitle ?? "");
-    // Le gabarit ajoute « | Kabanalouer » : au-delà d'environ 60 caractères,
-    // Google coupe le titre — la région est retirée en premier.
+    // Le gabarit ajoute « | Kabanalouer » (14 caractères) : Google coupe le titre vers 60. On garde le titre complet s'il tient avec la ville ;
+    // sinon le nom du chalet (avant « | », « - » ou « – ») coupé au dernier mot, suivi de la ville.
+    const city = data.city ?? "";
+    const BUDGET = 60 - " | Kabanalouer".length;
     const fullLocation = [data.city, regionLabel].filter(Boolean).join(", ");
-    const location = `${cleanTitle} | ${fullLocation}`.length <= 60 ? fullLocation : (data.city ?? fullLocation);
-    const title = location ? `${cleanTitle} | ${location}` : cleanTitle;
+    let title: string;
+    if (!city) title = cleanTitle;
+    else if (`${cleanTitle} | ${fullLocation}`.length <= BUDGET) title = `${cleanTitle} | ${fullLocation}`;
+    else if (`${cleanTitle} | ${city}`.length <= BUDGET) title = `${cleanTitle} | ${city}`;
+    else {
+      const name = metaTitle(splitListingTitle(cleanTitle).name);
+      const room = BUDGET - city.length - 3;
+      const shortName = name.length <= room ? name : metaTitle(truncateToLastWord(name, Math.max(room, 12)));
+      title = `${shortName} | ${city}`;
+    }
     const description = metaDescriptionWithCity(rawDesc as string | null, data.city, regionLabel, isEn);
     const photos = normalizePhotos(data.photos);
     const ogImage = photos[0]?.url ?? DEFAULT_PHOTO;

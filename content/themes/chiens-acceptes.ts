@@ -11,7 +11,7 @@ const content: ThemeContent = {
   active: true,
   meta: {
     titleBaseNational: "Location de chalet qui accepte les chiens",
-    titleBase: "Chalet à louer qui accepte les chiens",
+    titleBase: "Chalet qui accepte les chiens",
     description: "{N} chalets qui acceptent les chiens {lieu}{prix}.{chiensInfos} Écrivez directement au propriétaire.",
   },
   topRegionsWord: "la plupart",

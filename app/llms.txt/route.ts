@@ -8,6 +8,9 @@ import { getThemeLinkVisibility } from "@/lib/themeLinks";
 import { allActiveCombos, comboLinkLabel, comboPath, getComboIndex, getComboThemeBySlug, isThemeLandingCityCombo } from "@/lib/comboLandings";
 import { indexableThemeCities, indexableThemeRegions, themePath } from "@/lib/themeRouting";
 import { indexableDealsRegions, dealsPath } from "@/lib/dealsRouting";
+import { getDealsData } from "@/lib/dealsData";
+import { indexedCities, isRegionIndexed } from "@/lib/placeStats";
+import { cityPath, regionPath } from "@/lib/placeRouting";
 
 // llms.txt (guide des pages pour les agents IA). Généré plutôt que statique :
 // les pages par type, région et région/ville × type n'y figurent que
@@ -16,7 +19,7 @@ import { indexableDealsRegions, dealsPath } from "@/lib/dealsRouting";
 export const revalidate = 600;
 
 export async function GET() {
-  const [visibility, comboIndex] = await Promise.all([getThemeLinkVisibility(), getComboIndex()]);
+  const [visibility, comboIndex, placeData] = await Promise.all([getThemeLinkVisibility(), getComboIndex(), getDealsData()]);
   const url = (path: string) => `${SITE_URL}${path === "/" ? "" : path}`;
 
   const themeLines: string[] = [];
@@ -33,9 +36,12 @@ export async function GET() {
     themeLines.push(`- [Location de chalet pas cher au Québec](${url(DEALS_PATH_FR)}) : les chalets les moins chers (prix par nuit et par personne) et les promos en cours`);
   }
 
-  const regionLines = REGIONS
-    .filter((r) => visibility.activeRegionSlugs.includes(r.slug))
-    .map((r) => `- [Location de chalet ${r.locative}](${url(`/chalets/${r.slug}`)})`);
+  // Seulement les pages région indexées (comme le sitemap) : une page noindex n'a pas à être proposée aux agents IA
+  const indexedRegions = REGIONS.filter((r) => visibility.activeRegionSlugs.includes(r.slug) && isRegionIndexed(placeData.rows, r));
+  const regionCount = (dbValue: string) => placeData.rows.filter((x) => x.region === dbValue).length;
+  const regionLines = indexedRegions.map((r) => `- [Location de chalet ${r.locative}](${url(regionPath(r, "fr"))}) : ${regionCount(r.dbValue)} chalets`);
+  const cities = indexedCities(placeData.rows).sort((a, b) => b.count - a.count);
+  const cityLines = cities.map((c) => `- [Location de chalet à ${c.city}](${url(cityPath(c.region, c.slug, "fr"))}) : ${c.count} chalets à ${c.city} et dans les environs (${c.region.name})`);
 
   const combos = allActiveCombos(comboIndex);
   const comboLine = (l: (typeof combos)[number]) =>
@@ -60,9 +66,8 @@ export async function GET() {
     if (visibility.amenities[l.key]) themeLinesEn.push(`- [${l.h1En}](${url(l.pathEn)}): ${l.metaDescriptionEn}`);
   }
   if (visibility.deals) themeLinesEn.push(`- [Cheap cabin rentals in Quebec](${url(DEALS_PATH_EN)}): the lowest-priced cabins (per night and per person) and current deals`);
-  const regionLinesEn = REGIONS
-    .filter((r) => visibility.activeRegionSlugs.includes(r.slug))
-    .map((r) => `- [Cabin rentals in ${r.nameEn}](${url(`/en/cabins/${r.slugEn}`)})`);
+  const regionLinesEn = indexedRegions.map((r) => `- [Cabin rentals in ${r.nameEn}](${url(regionPath(r, "en"))}): ${regionCount(r.dbValue)} cabins`);
+  const cityLinesEn = cities.map((c) => `- [Cabin rentals in ${c.city}](${url(cityPath(c.region, c.slug, "en"))}): ${c.count} cabins in ${c.city} and nearby (${c.region.nameEn})`);
   const enLabel = (t: { slug: string }) => getComboThemeBySlug(t.slug, false)?.linkEn ?? t.slug;
   const themeEnRegionLines = (await indexableThemeRegions()).map((c) => `- [${enLabel(c.target.theme)} in ${c.target.region?.nameEn}](${url(themePath(c.target, "en"))}): ${c.count} cabins`);
   const themeEnCityLines = (await indexableThemeCities()).map((c) => `- [${enLabel(c.target.theme)} in ${c.target.city}](${url(themePath(c.target, "en"))}): ${c.count} cabins`);
@@ -92,6 +97,7 @@ export async function GET() {
     "",
     ...section("Chalets par type", themeLines),
     ...section("Chalets par région", regionLines),
+    ...section("Chalets par ville", cityLines),
     ...section("Chalets par région et par type", regionComboLines),
     ...section("Chalets par ville et par type", cityComboLines),
     "## À propos",
@@ -111,6 +117,7 @@ export async function GET() {
     "",
     ...section("Cabins by type", themeLinesEn),
     ...section("Cabins by region", regionLinesEn),
+    ...section("Cabins by town", cityLinesEn),
     ...section("Cabins by region or town and type", comboLinesEn),
   ].join("\n");
 

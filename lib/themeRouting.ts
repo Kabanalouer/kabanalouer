@@ -7,6 +7,8 @@ import { translateStrings } from "@/lib/translateTheme";
 import { slugify } from "@/lib/slugify";
 import { SITE_URL } from "@/lib/siteUrl";
 import { fr, frInt } from "@/lib/frTypography";
+import { seoDescription, seoTitle } from "@/lib/seoText";
+import { themeImage } from "@/lib/themeImages";
 import { getThemeData } from "@/lib/themeData";
 import { MIN_LISTINGS_CITY_INDEXED, MIN_LISTINGS_INDEXED, MIN_OWNERS_CITY_INDEXED, MIN_OWNERS_REGION_INDEXED, computeStats, inScope, yearRoundKnownEnough, type ThemeRow, type ThemeStats } from "@/lib/themeStats";
 
@@ -160,16 +162,20 @@ export async function buildThemeMetadata(scope: ThemeScope, locale = "fr"): Prom
   }
   const { index, canonicalPath } = indexingOf(scope, locale);
   const url = `${SITE_URL}${canonicalPath}`;
+  const t = seoTitle(title);
+  description = seoDescription(description);
+  const image = themeImage(getComboThemeBySlug(theme.slug, false)?.key ?? "");
+  const ogImages = image ? { images: [{ url: image, width: 1600, height: 900 }] } : {};
   return {
-    title,
+    title: t.meta,
     description,
     ...(index ? {} : { robots: { index: false, follow: true } }),
     alternates: {
       canonical: canonicalPath,
       languages: { fr: themePath(target, "fr"), en: themePath(target, "en"), "x-default": themePath(target, "fr") },
     },
-    openGraph: { title: `${title} | Kabanalouer`, description, url, siteName: "Kabanalouer", locale: en ? "en_CA" : "fr_CA", type: "website" },
-    twitter: { card: "summary_large_image", title: `${title} | Kabanalouer`, description },
+    openGraph: { title: t.og, description, url, siteName: "Kabanalouer", locale: en ? "en_CA" : "fr_CA", type: "website", ...ogImages },
+    twitter: { card: "summary_large_image", title: t.og, description, ...(image ? { images: [image] } : {}) },
   };
 }
 

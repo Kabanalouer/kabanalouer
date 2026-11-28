@@ -10,7 +10,7 @@ const content: ThemeContent = {
   h1Base: "Location de chalet accessible aux personnes à mobilité réduite",
   active: true,
   meta: {
-    titleBaseNational: "Chalet à louer accessible aux personnes à mobilité réduite",
+    titleBaseNational: "Chalet accessible aux personnes à mobilité réduite",
     titleBase: "Chalet accessible à mobilité réduite",
     // Le nombre de chalets n'apparaît dans le titre qu'à partir de 10 chalets (« 4 chalets » ferait paraître la page vide)
     minCountInTitle: 10,
