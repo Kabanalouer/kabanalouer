@@ -159,7 +159,7 @@ export const FAQ_PROPRIOS: Record<"fr" | "en", FaqProprioContent> = {
           {
             id: "exigences-photos",
             q: "Quelles sont les exigences pour les photos ?",
-            a: "Des images JPG, PNG ou WebP d'au moins 1 200 px sur le grand côté et 800 px sur le petit côté. Kabanalouer les convertit automatiquement en WebP et les réduit à 3 840 px au maximum ; chaque photo doit peser 8 Mo ou moins après la conversion.",
+            a: "Des images JPG, PNG ou WebP d'au moins 1 200 px sur le grand côté et 800 px sur le petit côté. Kabanalouer les convertit automatiquement en WebP et les réduit à 3 840 px au maximum ; chaque photo doit peser 2,5 Mo ou moins après la conversion.",
           },
           {
             id: "quelles-photos-fonctionnent-le-mieux",
@@ -391,7 +391,7 @@ export const FAQ_PROPRIOS: Record<"fr" | "en", FaqProprioContent> = {
           {
             id: "exigences-photos",
             q: "What are the photo requirements?",
-            a: "JPG, PNG or WebP images at least 1,200 px on the long side and 800 px on the short side. Kabanalouer automatically converts them to WebP and reduces them to 3,840 px at most; each photo must be 8 MB or less after conversion.",
+            a: "JPG, PNG or WebP images at least 1,200 px on the long side and 800 px on the short side. Kabanalouer automatically converts them to WebP and reduces them to 3,840 px at most; each photo must be 2.5 MB or less after conversion.",
           },
           {
             id: "quelles-photos-fonctionnent-le-mieux",

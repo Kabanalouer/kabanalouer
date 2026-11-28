@@ -16,6 +16,9 @@ const LISTINGS = [
 ];
 
 const { GET } = await import("@/app/api/sync-ical/route");
+const { resolver } = await import("@/lib/safeFetch");
+// Le faux domaine « cal.test » n'existe pas : on le fait pointer vers une adresse publique.
+resolver.lookup = (async () => [{ address: "93.184.216.34", family: 4 }]) as unknown as typeof resolver.lookup;
 
 test("un 429 est un avertissement, une autre erreur reste une erreur, et les lectures ne se chevauchent pas", async () => {
   const realFetch = globalThis.fetch;

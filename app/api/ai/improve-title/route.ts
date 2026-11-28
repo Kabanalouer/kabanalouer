@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
+import { readAiJson } from "@/lib/aiBody";
 import { checkAiRateLimit } from "@/lib/aiRateLimit";
 import { NextResponse } from "next/server";
 import { getRequestLocale, t2 } from "@/lib/requestLocale";
@@ -28,7 +29,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: t2(locale, "Clé API Anthropic manquante.", "Missing Anthropic API key.") }, { status: 503 });
   }
 
-  const { title, region, capacity, amenities } = await request.json();
+  const aiBody = await readAiJson(request);
+  if (aiBody instanceof NextResponse) return aiBody;
+  const { title, region, capacity, amenities } = aiBody;
 
   if (!title?.trim()) {
     return NextResponse.json({ error: t2(locale, "Titre requis.", "Title required.") }, { status: 400 });

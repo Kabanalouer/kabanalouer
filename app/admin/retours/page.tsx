@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/requireAdminPage";
 import Link from "next/link";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import CopyPromptButton from "@/components/admin/CopyPromptButton";
@@ -52,6 +53,7 @@ function StatusButton({ id, status, label }: { id: number; status: Row["status"]
 }
 
 export default async function AdminFeedbackPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  await requireAdminPage();
   const { tab: rawTab } = await searchParams;
   const tab = TABS.find((t) => t.value === rawTab)?.value ?? "ouverts";
   const { rows, error } = await load();

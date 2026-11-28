@@ -170,7 +170,7 @@
       "photoTooSmall": "This photo is too small and may look blurry. Minimum required dimensions: 1200 x 800 px.",
       "photoUnreadable": "Unreadable file.",
       "canvasUnavailable": "Canvas unavailable.",
-      "compressionTooLarge": "Unable to compress this photo below 8 MB.",
+      "compressionTooLarge": "Unable to compress this photo below 2.5 MB.",
       "compressionError": "Compression error.",
       "capacityLabel": "Maximum capacity (people)",
       "bedroomsLabel": "Number of bedroom(s)",
@@ -429,7 +429,7 @@
       "errorConversionFailed": "Conversion failed.",
       "errorCanvasUnavailable": "Canvas not available.",
       "errorTooSmall": "This photo is too small and may appear blurry. Minimum size required: 1200 x 800 px.",
-      "errorTooLarge": "Unable to compress this photo under 8 MB.",
+      "errorTooLarge": "Unable to compress this photo under 2.5 MB.",
       "errorCompressionFailed": "Compression error.",
       "errorUploadFailed": "Upload error."
     },

@@ -3,6 +3,7 @@ import { getRequestLocale, t2 } from "@/lib/requestLocale";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { parseIcal, expandDates } from "@/lib/ical";
+import { fetchPublicText } from "@/lib/safeFetch";
 
 const ICAL_PAUSE_MS = 500;
 
@@ -51,17 +52,18 @@ async function syncOneListing(
   // Fetch the iCal feed
   let icalText: string;
   try {
-    const res = await fetch(icalUrl, {
+    const res = await fetchPublicText(icalUrl, {
+      maxBytes: 5 * 1024 * 1024,
+      timeoutMs: 10_000,
       headers: { "User-Agent": "Kabanalouer/1.0" },
-      signal: AbortSignal.timeout(10_000),
     });
     if (res.status === 429) {
       // Limite de débit du fournisseur (Airbnb surtout) : passager, le calendrier garde la dernière synchro réussie.
       console.warn(`[sync-ical] 429 (trop de demandes) pour listing ${listingId}, réessai à la prochaine synchro`);
       return { ok: false, error: { fr: "Le calendrier est temporairement indisponible, réessaie plus tard.", en: "The calendar is temporarily unavailable, please try again later." } };
     }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    icalText = await res.text();
+    if (res.text === null) throw new Error(`HTTP ${res.status || "refusé"}`);
+    icalText = res.text;
   } catch (err) {
     if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
       // Fournisseur lent (Lodgify, Airbnb…) : passager comme le 429, le calendrier garde la dernière synchro réussie.

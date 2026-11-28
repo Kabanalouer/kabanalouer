@@ -170,7 +170,7 @@
       "photoTooSmall": "Cette photo est trop petite et risque d'être floue. Dimension minimale requise : 1200 x 800 px.",
       "photoUnreadable": "Fichier illisible.",
       "canvasUnavailable": "Canvas non disponible.",
-      "compressionTooLarge": "Impossible de compresser cette photo sous 8 Mo.",
+      "compressionTooLarge": "Impossible de compresser cette photo sous 2,5 Mo.",
       "compressionError": "Erreur de compression.",
       "capacityLabel": "Capacité maximale (personnes)",
       "bedroomsLabel": "Nombre de chambre(s)",
@@ -429,7 +429,7 @@
       "errorConversionFailed": "Conversion échouée.",
       "errorCanvasUnavailable": "Canvas non disponible.",
       "errorTooSmall": "Cette photo est trop petite et risque d'être floue. Dimension minimale requise : 1200 x 800 px.",
-      "errorTooLarge": "Impossible de compresser cette photo sous 8 Mo.",
+      "errorTooLarge": "Impossible de compresser cette photo sous 2,5 Mo.",
       "errorCompressionFailed": "Erreur de compression.",
       "errorUploadFailed": "Erreur lors de l'upload."
     },

@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     token?: string; reviewType?: "echange" | "sejour"; rating?: number; comment?: string;
   };
 
-  if (!token || (reviewType !== "echange" && reviewType !== "sejour") || !rating || rating < 1 || rating > 5) {
+  if (!token || (reviewType !== "echange" && reviewType !== "sejour") || !Number.isInteger(rating) || !rating || rating < 1 || rating > 5) {
     return NextResponse.json({ error: t2(locale, "Données invalides.", "Invalid data.") }, { status: 400 });
   }
   if (comment && comment.trim().length > 2000) {

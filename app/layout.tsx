@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/jsonLd";
 import { ORGANIZATION_ID, WEBSITE_ID } from "@/lib/siteSchema";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
@@ -130,7 +131,7 @@ export default async function RootLayout({
         <ErrorReporter />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteGraphJsonLd(locale === "en")) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(siteGraphJsonLd(locale === "en")) }}
         />
         <NextIntlClientProvider locale={locale} messages={messages}>
           {children}

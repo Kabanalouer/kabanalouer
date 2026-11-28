@@ -10,7 +10,7 @@ import { formatDecimal } from "@/lib/formatNumber";
 
 const MAX_PHOTOS = 80;
 const MAX_DIM = 3840;
-const MAX_SIZE_MB = 8;
+const MAX_SIZE_MB = 2.4;
 const MIN_LONG_SIDE = 1200;
 const MIN_SHORT_SIDE = 800;
 export const MIN_PHOTOS = 5;

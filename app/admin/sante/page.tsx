@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/requireAdminPage";
 import Link from "next/link";
 import { getPlatformHealth, type Compared, type FunnelRow } from "@/lib/platformHealth";
 
@@ -107,6 +108,7 @@ function WatchList<T>({ title, empty, items, render }: { title: string; empty: s
 }
 
 export default async function AdminHealthPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
+  await requireAdminPage();
   const { p } = await searchParams;
   const days = PERIODS.find((d) => String(d) === p) ?? 30;
   const h = await getPlatformHealth(days);

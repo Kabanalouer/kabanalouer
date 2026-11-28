@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { claimTravelerWelcomeSlot, sendWelcomeTravelerEmail } from "@/lib/emails/welcomeTraveler";
 import { localePath } from "@/lib/localePath";
+import { safeNextPath } from "@/lib/safeNextPath";
 import { NEW_SIGNUP_COOKIE } from "@/lib/newSignupCookie";
 
 // Un compte Google créé il y a moins de 10 minutes = une inscription, pas une
@@ -19,11 +20,9 @@ export async function GET(request: Request) {
   const locale = localeParam === "en" ? "en" : "fr";
   const defaultHome = locale === "en" ? "/en" : "/";
   const nextParam = searchParams.get("next");
-  // Chemin relatif seulement ("//evil.com" serait une redirection ouverte)
-  const next =
-    nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
-      ? nextParam === "/en/" ? "/en" : nextParam
-      : defaultHome;
+  // Chemin interne seulement (rejette "//", "\\" et les caractères de contrôle)
+  const safe = safeNextPath(nextParam, defaultHome);
+  const next = safe === "/en/" ? "/en" : safe;
 
   if (code) {
     const cookieStore = await cookies();

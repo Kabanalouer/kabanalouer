@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/requireAdminPage";
 import Link from "next/link";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { setErrorStatus } from "./actions";
@@ -45,6 +46,7 @@ async function loadErrors(): Promise<{ all: ErrorGroup[]; error: boolean; now: n
 }
 
 export default async function AdminErrorsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  await requireAdminPage();
   const { tab: rawTab } = await searchParams;
   const tab = TABS.find((t) => t.value === rawTab)?.value ?? "open";
   const { all, error, now } = await loadErrors();

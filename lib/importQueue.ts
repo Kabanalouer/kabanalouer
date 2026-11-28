@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { lookup } from "node:dns/promises";
-import net from "node:net";
+import { assertPublicHost, readCapped } from "@/lib/safeFetch";
+export { isPrivateAddress } from "@/lib/safeFetch";
 import sharp from "sharp";
 import { enhancePhotos } from "@/lib/photoEnhance";
 import Anthropic from "@anthropic-ai/sdk";
@@ -266,61 +266,6 @@ export function isSafeImageUrl(u: string): boolean {
   } catch {
     return false;
   }
-}
-
-// Adresse IP interne, de bouclage, de lien local ou réservée : jamais téléchargée.
-export function isPrivateAddress(ip: string): boolean {
-  if (net.isIPv4(ip)) {
-    const [a, b, c] = ip.split(".").map(Number);
-    return (
-      a === 0 || a === 10 || a === 127 || a >= 224 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      // Seulement 192.0.0.0/24 et 192.0.2.0/24 : le reste de 192.0.x.x est public (WordPress.com, 192.0.78.x)
-      (a === 192 && (b === 168 || (b === 0 && (c === 0 || c === 2)))) ||
-      (a === 198 && (b === 18 || b === 19))
-    );
-  }
-  if (net.isIPv6(ip)) {
-    const v = ip.toLowerCase();
-    if (v === "::" || v === "::1") return true;
-    const mapped = v.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return isPrivateAddress(mapped[1]);
-    if (v.startsWith("::ffff:")) return true;
-    return /^(fc|fd|fe[89ab])/.test(v);
-  }
-  return true; // format inconnu : refusé
-}
-
-// Un nom de domaine peut pointer vers une adresse interne : on vérifie l'adresse réelle
-// derrière le nom avant chaque téléchargement. (Il reste une très courte fenêtre entre la
-// vérification et la connexion ; l'attaque exige que le lot contienne une adresse piégée.)
-async function assertPublicHost(hostname: string): Promise<boolean> {
-  try {
-    const addresses = await lookup(hostname, { all: true, verbatim: true });
-    return addresses.length > 0 && !addresses.some((a) => isPrivateAddress(a.address));
-  } catch {
-    return false;
-  }
-}
-
-async function readCapped(res: Response, max: number): Promise<Buffer | null> {
-  if (!res.body) return null;
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > max) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks);
 }
 
 const BROWSER_USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";

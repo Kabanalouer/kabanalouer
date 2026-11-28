@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { getRequestLocale, t2 } from "@/lib/requestLocale";
 import { createClient } from "@/lib/supabase/server";
+import { readAiJson } from "@/lib/aiBody";
 import { checkAiRateLimit } from "@/lib/aiRateLimit";
 import { translateField } from "@/lib/translateField";
 
@@ -33,7 +34,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: t2(locale, "Clé API Anthropic manquante.", "Missing Anthropic API key.") }, { status: 503 });
   }
 
-  const { firstName } = await request.json();
+  const aiBody = await readAiJson(request);
+  if (aiBody instanceof NextResponse) return aiBody;
+  const { firstName } = aiBody;
 
   const message = await anthropicClient().messages.create({
     model: "claude-haiku-4-5-20251001",

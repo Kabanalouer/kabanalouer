@@ -8,10 +8,14 @@ type SubscriptionBody = {
   keys?: { p256dh?: unknown; auth?: unknown };
 };
 
+const PUSH_HOSTS = /(^|\.)(googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
+
 function isValidEndpoint(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 2048) return false;
   try {
-    return new URL(value).protocol === "https:";
+    const u = new URL(value);
+    // Seulement les services de push des navigateurs : sinon le serveur enverrait des requêtes vers n'importe quelle adresse.
+    return u.protocol === "https:" && !u.username && !u.password && PUSH_HOSTS.test(u.hostname.toLowerCase());
   } catch {
     return false;
   }

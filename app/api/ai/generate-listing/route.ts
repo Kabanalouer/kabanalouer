@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { getRequestLocale, t2 } from "@/lib/requestLocale";
 import { createClient } from "@/lib/supabase/server";
+import { readAiJson } from "@/lib/aiBody";
 import { checkAiRateLimit } from "@/lib/aiRateLimit";
 
 // Client créé à la demande : sans clé (aperçus Vercel), la compilation ne plante pas.
@@ -33,7 +34,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const { region, amenities, capacity, bedrooms, bathrooms } = await request.json();
+  const aiBody = await readAiJson(request);
+  if (aiBody instanceof NextResponse) return aiBody;
+  const { region, amenities, capacity, bedrooms, bathrooms } = aiBody;
 
   if (!region || !capacity) {
     return NextResponse.json(

@@ -21,8 +21,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { listingId } = (await req.json()) as { listingId: string };
-  if (!listingId) return NextResponse.json({ error: "Missing listingId" }, { status: 400 });
+  const body = (await req.json().catch(() => null)) as { listingId?: unknown } | null;
+  const listingId = typeof body?.listingId === "string" ? body.listingId : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(listingId)) return NextResponse.json({ error: "Invalid listingId" }, { status: 400 });
 
   // Deduplicate rapid requests from the same IP+listing
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";

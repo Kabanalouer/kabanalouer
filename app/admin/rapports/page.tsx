@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/requireAdminPage";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import GenerateReportButton from "@/components/admin/GenerateReportButton";
 import type { WeeklyReport } from "@/lib/weeklyReport";
@@ -109,6 +110,7 @@ function Report({ row }: { row: Row }) {
 }
 
 export default async function AdminReportsPage() {
+  await requireAdminPage();
   const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const { data, error } = await admin
     .from("weekly_reports")

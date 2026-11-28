@@ -11,15 +11,20 @@ const SIZE = 176; // 88 px affichés, ×2 pour les écrans haute densité
 
 export async function GET(request: NextRequest) {
   const src = request.nextUrl.searchParams.get("src") ?? "";
-  if (!src.startsWith(ALLOWED_PREFIX) || src.includes("..")) {
+  let decodedPath = "";
+  try { decodedPath = decodeURIComponent(new URL(src).pathname); } catch { /* adresse invalide : refusée plus bas */ }
+  if (!src.startsWith(ALLOWED_PREFIX) || !decodedPath || src.includes("..") || decodedPath.includes("..")) {
     return NextResponse.json({ error: "Source non autorisée" }, { status: 400 });
   }
 
   const upstream = await fetch(src).catch(() => null);
   if (!upstream?.ok) return NextResponse.json({ error: "Photo introuvable" }, { status: 404 });
 
+  if (Number(upstream.headers.get("content-length") ?? 0) > 10 * 1024 * 1024) {
+    return NextResponse.json({ error: "Photo trop lourde" }, { status: 413 });
+  }
   try {
-    const jpg = await sharp(Buffer.from(await upstream.arrayBuffer()))
+    const jpg = await sharp(Buffer.from(await upstream.arrayBuffer()), { limitInputPixels: 40e6 })
       .rotate()
       .resize(SIZE, SIZE, { fit: "cover" })
       .jpeg({ quality: 80, mozjpeg: true })
