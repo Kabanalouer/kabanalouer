@@ -199,13 +199,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const priority = l.city ? 0.7 : 0.75;
       return [
         ...(!isThemeLandingCityCombo(l) ? [{ url: `${BASE}${comboPath(l.theme, l.region, l.city, false)}`, lastModified: latestListingChange, changeFrequency: "daily" as const, priority }] : []),
-        { url: `${BASE}${comboPath(l.theme, l.region, l.city, true)}`, lastModified: latestListingChange, changeFrequency: "daily" as const, priority },
+        ...(!isThemeLandingCityCombo(l) ? [{ url: `${BASE}${comboPath(l.theme, l.region, l.city, true)}`, lastModified: latestListingChange, changeFrequency: "daily" as const, priority }] : []),
       ];
     });
 
-    // Pages ville du gabarit thème (français) : 5 fiches ou plus seulement
+    // Pages région et ville du gabarit thème (français et anglais) : mêmes règles d'indexation
     for (const c of [...(await indexableThemeRegions()), ...(await indexableThemeCities())]) {
-      comboPages.push({ url: `${BASE}${themePath(c.target)}`, lastModified: latestListingChange, changeFrequency: "daily" as const, priority: 0.7 });
+      comboPages.push(
+        { url: `${BASE}${themePath(c.target)}`, lastModified: latestListingChange, changeFrequency: "daily" as const, priority: 0.7 },
+        { url: `${BASE}${themePath(c.target, "en")}`, lastModified: latestListingChange, changeFrequency: "daily" as const, priority: 0.7 },
+      );
     }
 
     // Régions sous le seuil : mêmes pages exclues du sitemap qu'en noindex

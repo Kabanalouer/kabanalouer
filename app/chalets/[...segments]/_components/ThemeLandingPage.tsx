@@ -7,7 +7,9 @@ import { fr, frInt } from "@/lib/frTypography";
 import PawIcon from "@/components/PawIcon";
 import { ACCESSIBILITY_GROUPS, accessibilityFeatureLabel, kerouLabel } from "@/lib/accessibility";
 import { dogPolicyShortSummary } from "@/lib/dogPolicy";
-import { getRegionBySlug } from "@/lib/regions";
+import { REGIONS, getRegionBySlug, type RegionConfig } from "@/lib/regions";
+import { localePath } from "@/lib/localePath";
+import { translateStrings } from "@/lib/translateTheme";
 import { safeJsonLd } from "@/lib/jsonLd";
 import { SITE_URL } from "@/lib/siteUrl";
 import { buildListingPath } from "@/lib/listingUrl";
@@ -95,12 +97,52 @@ function Rich({ text }: { text: string }) {
 }
 const plain = (text: string) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
 
-export default async function ThemeLandingPage({ scope, acces, filtre }: { scope: ThemeScope; acces?: string; filtre?: string }) {
+// Adresses françaises → adresses de la langue de la page (/chalets/avec-spa/laurentides → /en/cabins/hot-tub/laurentians)
+function localizeHref(href: string, locale: string): string {
+  if (locale !== "en" || /^(https?:|mailto:|#)/.test(href)) return href;
+  if (href === "/") return "/en";
+  if (href.startsWith("/en/") || href === "/en") return href;
+  const qi = href.indexOf("?");
+  const path = qi >= 0 ? href.slice(0, qi) : href;
+  const query = qi >= 0 ? href.slice(qi) : "";
+  const segs = path.split("/").filter(Boolean);
+  if (segs[0] === "chalets" && segs[1]) {
+    const ct = COMBO_THEMES.find((t) => t.slugFr === segs[1]);
+    if (ct) {
+      const reg = segs[2] ? REGIONS.find((r) => r.slug === segs[2]) : undefined;
+      return `/en/cabins/${ct.slugEn}${segs[2] ? `/${reg?.slugEn ?? segs[2]}` : ""}${segs[3] ? `/${segs[3]}` : ""}${query}`;
+    }
+  }
+  return localePath(href, "en");
+}
+const localizeLinks = (text: string, locale: string) =>
+  locale === "en" ? text.replace(/\]\(([^)]+)\)/g, (_m, url: string) => `](${localizeHref(url, locale)})`) : text;
+
+type Tr = (text: string) => string;
+type BodyProps = { scope: ThemeScope; acces?: string; filtre?: string; locale: string; tr: Tr };
+
+// Français : rendu direct. Anglais : le gabarit produit le texte français (une seule source de vérité), une première
+// passe relève tous les textes, ils sont traduits en lot (lib/translateTheme.ts), puis la page est rendue avec la traduction.
+export default async function ThemeLandingPage({ scope, acces, filtre, locale = "fr" }: { scope: ThemeScope; acces?: string; filtre?: string; locale?: string }) {
+  if (locale !== "en") return themePageBody({ scope, acces, filtre, locale, tr: fr });
+  const seen = new Set<string>();
+  await themePageBody({ scope, acces, filtre, locale, tr: (t) => { const s = fr(t); seen.add(s); return s; } });
+  const dict = await translateStrings([...seen]);
+  return themePageBody({ scope, acces, filtre, locale, tr: (t) => { const s = fr(t); return localizeLinks(dict.get(s) ?? s, locale); } });
+}
+
+async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
+  const fr: Tr = tr;
+  const en = locale === "en";
+  const lp = (path: string) => localizeHref(path, locale);
+  // Données déjà disponibles en anglais : pas de traduction automatique
+  const loc = (text: string) => (en ? text : fr(text));
+  const money = (n: number) => (en ? `$${n.toLocaleString("en-CA")}` : `${frInt(n)} $`);
   const { target, stats, national, scoped } = scope;
   const { theme, region, city } = target;
   const level = city ? "city" : region ? "region" : "national";
   const place = placeOf(target);
-  const here = themePath(target);
+  const here = themePath(target, locale);
   const guide = theme.guide === TO_PROVIDE || level !== "national" ? null : theme.guide;
   const faqSource: ThemeFaqItem[] = theme.faq === TO_PROVIDE ? [] : theme.faq[level];
 
@@ -130,8 +172,9 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
   const showTwo = isDog && enough(dg.maxKnown) && dg.deuxPlus > 0;
   const picked = isAcc ? [...filtered].sort((a, b) => b.accFeatures.length - a.accFeatures.length) : pickDiverse(filtered);
   const regionName = (db: string) => getRegionByDbValue(db);
-  const cityHref = (db: string, c: string) => `/chalets/${theme.slug}/${regionName(db)?.slug}/${slugify(c)}`;
-  const regionHref = (db: string) => `/chalets/${theme.slug}/${regionName(db)?.slug}`;
+  const rName = (db: string) => (en ? regionName(db)?.nameEn : regionName(db)?.name) ?? db;
+  const cityHref = (db: string, c: string) => themePath({ theme, region: regionName(db) as RegionConfig, city: c }, locale);
+  const regionHref = (db: string) => themePath({ theme, region: regionName(db) as RegionConfig }, locale);
 
   // ── Concentration : une région dont plus de 70 % des fiches viennent du même exploitant n'est jamais présentée comme la 1re ──
   const ownerInfo = (db: string) => {
@@ -166,7 +209,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
         : [];
   const searchHref = `/chalets?${new URLSearchParams({ theme: theme.slug, ...(region ? { region: region.dbValue } : {}), ...(city ? { city } : {}) }).toString()}`;
   // Le bouton du bas suit la pastille choisie : même nombre, même sous-catégorie dans la recherche
-  const buttonHref = active ? `${searchHref}&sub=${active.key}` : searchHref;
+  const buttonHref = lp(active ? `${searchHref}&sub=${active.key}` : searchHref);
 
   // ── Variables de la FAQ ──
   const countIn = (slug: string) => national.byRegion.find((r) => regionName(r.region)?.slug === slug)?.count ?? 0;
@@ -506,12 +549,12 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
   // ── Tableau (régions ou villes) ──
   const tableRows =
     level === "national"
-      ? rankedRegions.filter((r) => r.count >= 3).map((r) => ({ label: regionName(r.region)?.name ?? r.region, href: regionHref(r.region), count: r.count, from: r.priceFrom, yearRound: r.yearRound, dogFree: r.dogFree, saunaSpa: r.saunaSpa, groupes: r.groupes, ev2: r.ev2, fibre: r.fibre, note: isConc(r.region) ? (ownerInfo(r.region).top === ownerInfo(r.region).count ? "tous dans un même domaine" : `dont ${ownerInfo(r.region).top} dans un même domaine`) : "" }))
+      ? rankedRegions.filter((r) => r.count >= 3).map((r) => ({ label: rName(r.region), href: regionHref(r.region), count: r.count, from: r.priceFrom, yearRound: r.yearRound, dogFree: r.dogFree, saunaSpa: r.saunaSpa, groupes: r.groupes, ev2: r.ev2, fibre: r.fibre, note: isConc(r.region) ? (ownerInfo(r.region).top === ownerInfo(r.region).count ? "tous dans un même domaine" : `dont ${ownerInfo(r.region).top} dans un même domaine`) : "" }))
       : level === "region"
         ? stats.byCity.map((c) => ({ label: c.city, href: cityHref(c.region, c.city), count: c.count, from: c.priceFrom, yearRound: c.yearRound, dogFree: c.dogFree, saunaSpa: c.saunaSpa, groupes: c.groupes, ev2: c.ev2, fibre: c.fibre, note: "" }))
         : [];
   // Sauna (petit thème) : les régions de moins de 3 fiches sont regroupées sur une ligne sans lien
-  const elsewhere = national.byRegion.filter((r) => r.count < 3).map((r) => regionName(r.region)?.name ?? r.region);
+  const elsewhere = national.byRegion.filter((r) => r.count < 3).map((r) => rName(r.region));
   // Le tableau n'affiche que les lieux avec un prix ; les autres passent dans « Aussi : »
   const pricedRows = tableRows.filter((r) => r.from !== null);
   const shownRows = pricedRows.slice(0, 6);
@@ -524,19 +567,19 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
     for (const ct of COMBO_THEMES) {
       if (ct.slugFr === theme.slug) continue;
       const total = Object.values(comboIndex.region).reduce((s, r) => s + (r[ct.key] ?? 0), 0);
-      if (total >= MIN_LISTINGS_FOR_COMBO) otherThemes.push({ label: ct.linkFr, href: ct.parentPathFr });
+      if (total >= MIN_LISTINGS_FOR_COMBO) otherThemes.push({ label: en ? ct.linkEn : ct.linkFr, href: en ? ct.parentPathEn : ct.parentPathFr });
     }
   } else if (region) {
     const links = city ? activeThemesInCity(comboIndex, region, city) : activeThemesInRegion(comboIndex, region);
-    for (const l of links) if (l.theme.slugFr !== theme.slug) otherThemes.push({ label: comboLinkLabel(l, false, { withPlace: false }), href: comboPath(l.theme, l.region, l.city, false) });
+    for (const l of links) if (l.theme.slugFr !== theme.slug) otherThemes.push({ label: comboLinkLabel(l, en, { withPlace: false }), href: comboPath(l.theme, l.region, l.city, en) });
   }
 
   // ── JSON-LD ──
   const crumbs = [
-    { name: "Accueil", href: "/" },
-    { name: "Chalets", href: "/chalets" },
-    { name: theme.breadcrumbLabel, href: themePath({ theme }) },
-    ...(region ? [{ name: region.name, href: themePath({ theme, region }) }] : []),
+    { name: "Accueil", href: lp("/") },
+    { name: "Chalets", href: lp("/chalets") },
+    { name: theme.breadcrumbLabel, href: themePath({ theme }, locale) },
+    ...(region ? [{ name: region.name, href: themePath({ theme, region }, locale) }] : []),
     ...(city ? [{ name: city, href: here }] : []),
   ];
   const jsonLd = [
@@ -551,7 +594,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
       itemListElement: picked.map((r, i) => ({
         "@type": "ListItem",
         position: i + 1,
-        url: `${SITE_URL}${buildListingPath({ region: r.region, city: r.city, listing_number: r.listingNumber, custom_slug: r.customSlug }, "fr") ?? `/chalets/${r.id}`}`,
+        url: `${SITE_URL}${buildListingPath({ region: r.region, city: r.city, listing_number: r.listingNumber, custom_slug: r.customSlug }, en ? "en" : "fr") ?? lp(`/chalets/${r.id}`)}`,
         name: r.title,
       })),
     },
@@ -654,7 +697,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
 
         {/* ── 1. En-tête ── */}
         <header className={`${WRAP} pt-6`}>
-          <nav aria-label="Fil d'Ariane" className="text-sm text-[var(--fg-3)]">
+          <nav aria-label={fr("Fil d'Ariane")} className="text-sm text-[var(--fg-3)]">
             <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
               {crumbs.map((c, i) => (
                 <li key={c.href + i} className="flex items-center gap-1.5">
@@ -803,7 +846,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
           </div>
 
           {chips.length > 0 && (
-            <div className="-mx-[clamp(16px,4vw,56px)] mt-7 px-[clamp(16px,4vw,56px)] flex flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Sous-catégories">
+            <div className="-mx-[clamp(16px,4vw,56px)] mt-7 px-[clamp(16px,4vw,56px)] flex flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={fr("Sous-catégories")}>
               <Link href={here} scroll={false} className={`${CHIP} ${active ? CHIP_IDLE : CHIP_ACTIVE}`} aria-current={active ? undefined : "true"}>
                 {fr(`Tous · ${stats.count}`)}
               </Link>
@@ -817,7 +860,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
         </header>
 
         {/* ── 2. Grille de fiches ── */}
-        <section className={`${WRAP} mt-8`} aria-label="Chalets">
+        <section className={`${WRAP} mt-8`} aria-label={fr("Chalets")}>
           <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {picked.map((r, i) => {
               const card = (
@@ -827,7 +870,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
                 return r.kerouel ? (
                   <div key={r.id}>
                     {card}
-                    <p className="mt-2 text-[13px] font-semibold text-[var(--fg-2)]">{fr(kerouLabel(r.kerouel, "fr"))}</p>
+                    <p className="mt-2 text-[13px] font-semibold text-[var(--fg-2)]">{loc(kerouLabel(r.kerouel, en ? "en" : "fr"))}</p>
                   </div>
                 ) : card;
               }
@@ -835,7 +878,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
               // Chiens : les conditions (nombre, poids, frais) sous la carte, ou un renvoi au propriétaire
               const summary = dogPolicyShortSummary(
                 { allowed: true, max: r.dogMax, sizeLimit: r.dogSize, feeType: r.dogFee, feeAmount: r.dogFeeAmount },
-                "fr"
+                en ? "en" : "fr"
               );
               return (
                 <div key={r.id}>
@@ -843,12 +886,12 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
                   {summary ? (
                     <p className="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-[var(--fg-2)]">
                       <PawIcon className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{fr(summary)}</span>
+                      <span className="truncate">{loc(summary)}</span>
                     </p>
                   ) : (
                     <p className="mt-2 flex items-center gap-1.5 text-[13px] text-[var(--fg-3)]">
                       <PawIcon className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">Conditions à confirmer avec le propriétaire</span>
+                      <span className="truncate">{fr("Conditions à confirmer avec le propriétaire")}</span>
                     </p>
                   )}
                 </div>
@@ -867,12 +910,12 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
           <section className="mt-16 bg-[var(--bg-inverse)] text-white">
             <div className={`${WRAP} flex flex-col gap-6 py-12 md:flex-row md:items-center md:justify-between md:py-14`}>
               <div className="max-w-2xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-white/70">Vous êtes proprio ?</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-white/70">{fr("Vous êtes proprio ?")}</p>
                 <h2 className="mt-2 text-[length:clamp(26px,3.2vw,40px)] font-extrabold leading-tight tracking-[-0.04em]">{fr("Votre chalet est accessible ? Ajoutez-le gratuitement")}</h2>
                 <p className="mt-3 text-base text-white/80">{fr("Les voyageurs à mobilité réduite ont très peu de choix. Indiquez les 9 éléments de votre chalet et soyez parmi les premiers qu'ils trouvent.")}</p>
               </div>
-              <Link href="/signup?role=host&next=%2Fdashboard%2Flistings%2Fnew" className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--action)] px-6 py-3 text-sm font-semibold text-white hover:opacity-90">
-                Ajouter mon chalet
+              <Link href={lp("/signup?role=host&next=%2Fdashboard%2Flistings%2Fnew")} className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--action)] px-6 py-3 text-sm font-semibold text-white hover:opacity-90">
+                {fr("Ajouter mon chalet")}
               </Link>
             </div>
           </section>
@@ -880,7 +923,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
 
         {isAcc && (
           <section className={`${WRAP} mt-16`}>
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--fg-3)]">Données Kabanalouer</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--fg-3)]">{fr("Données Kabanalouer")}</p>
             <h2 className="mt-2 text-[length:clamp(26px,3.2vw,40px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">
               {fr(`Où louer un chalet accessible ${place} ?`)}
             </h2>
@@ -890,7 +933,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {stats.byRegion.map((r) => {
                     const o = ownerInfo(r.region);
-                    const label = `${regionName(r.region)?.name ?? r.region} (${r.count})`;
+                    const label = `${rName(r.region)} (${r.count})`;
                     return (
                       <li key={r.region}>
                         {r.count >= 3 && o.owners >= 2 ? (
@@ -905,7 +948,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
               </>
             ) : (
               <p className="mt-4 text-sm text-[var(--fg-2)]">
-                <Link href={themePath({ theme })} className="font-semibold underline underline-offset-2">{fr("Voir tous les chalets accessibles au Québec")}</Link>
+                <Link href={themePath({ theme }, locale)} className="font-semibold underline underline-offset-2">{fr("Voir tous les chalets accessibles au Québec")}</Link>
               </p>
             )}
           </section>
@@ -913,8 +956,8 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
 
         {isAcc && (
           <section className={`${WRAP} mt-16`}>
-            <h2 className="text-[length:clamp(24px,2.8vw,34px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">Ce que les propriétaires précisent</h2>
-            <p className="mt-3 max-w-[70ch] text-base text-[var(--fg-2)]">Chaque fiche accessible indique lesquels de ces 9 éléments sont présents.</p>
+            <h2 className="text-[length:clamp(24px,2.8vw,34px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">{fr("Ce que les propriétaires précisent")}</h2>
+            <p className="mt-3 max-w-[70ch] text-base text-[var(--fg-2)]">{fr("Chaque fiche accessible indique lesquels de ces 9 éléments sont présents.")}</p>
             <div className="mt-6 grid gap-6 md:grid-cols-3">
               {ACCESSIBILITY_GROUPS.map((group) => (
                 <div key={group.id} className="rounded-[var(--radius-lg)] border border-[var(--border-1)] p-5">
@@ -926,7 +969,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
                         <li key={f.id} className="flex gap-2">
                           <svg className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fg-3)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                           <span>{fr(f.label)}</span>
-                          {stats.count >= 5 && <span className="ml-auto shrink-0 pl-2 text-sm text-[var(--fg-3)]">{n} {n1(n, "chalet", "chalets")}</span>}
+                          {stats.count >= 5 && <span className="ml-auto shrink-0 pl-2 text-sm text-[var(--fg-3)]">{fr(`${n} ${n1(n, "chalet", "chalets")}`)}</span>}
                         </li>
                       );
                     })}
@@ -940,7 +983,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
         {/* ── 3. Tableau par région ou par ville, ou données de la ville ── */}
         {!isAcc && (
         <section className={`${WRAP} mt-16`}>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--fg-3)]">Données Kabanalouer</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--fg-3)]">{fr("Données Kabanalouer")}</p>
           <h2 className="mt-2 text-[length:clamp(26px,3.2vw,40px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">
             {fr(`Où louer un chalet ${theme.h2Label ?? theme.label} ${place} ?`)}
           </h2>
@@ -959,15 +1002,15 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
                   <caption className="sr-only">{fr(`${theme.labelPlural} par ${level === "national" ? "région" : "ville"}`)}</caption>
                   <thead className="bg-[var(--bg-surface-alt)] text-xs uppercase tracking-[0.06em] text-[var(--fg-3)]">
                     <tr>
-                      <th scope="col" className="px-3 py-3 font-semibold sm:px-4">{level === "national" ? "Région" : "Ville"}</th>
-                      <th scope="col" className="px-3 py-3 font-semibold sm:px-4">Chalets</th>
-                      {showYear && <th scope="col" className="px-3 py-3 font-semibold sm:px-4">Ouverts à l'année</th>}
-                      {showFreeCol && <th scope="col" className="px-3 py-3 font-semibold sm:px-4">Sans frais pour le chien</th>}
-                      {isSauna && <th scope="col" className="px-3 py-3 font-semibold sm:px-4">Avec spa aussi</th>}
-                      {isBillard && <th scope="col" className="px-3 py-3 font-semibold sm:px-4">Pour 10 et plus</th>}
-                      {isEv && evLevelShown && <th scope="col" className="px-3 py-3 font-semibold sm:px-4">Niveau 2</th>}
-                      {isTele && teleNetShown && <th scope="col" className="px-3 py-3 font-semibold sm:px-4">Fibre</th>}
-                      <th scope="col" className="px-3 py-3 font-semibold sm:px-4">À partir de</th>
+                      <th scope="col" className="px-3 py-3 font-semibold sm:px-4">{fr(level === "national" ? "Région" : "Ville")}</th>
+                      <th scope="col" className="px-3 py-3 font-semibold sm:px-4">{fr("Chalets")}</th>
+                      {showYear && <th scope="col" className="px-3 py-3 font-semibold sm:px-4">{fr("Ouverts à l'année")}</th>}
+                      {showFreeCol && <th scope="col" className="px-3 py-3 font-semibold sm:px-4">{fr("Sans frais pour le chien")}</th>}
+                      {isSauna && <th scope="col" className="px-3 py-3 font-semibold sm:px-4">{fr("Avec spa aussi")}</th>}
+                      {isBillard && <th scope="col" className="px-3 py-3 font-semibold sm:px-4">{fr("Pour 10 et plus")}</th>}
+                      {isEv && evLevelShown && <th scope="col" className="px-3 py-3 font-semibold sm:px-4">{fr("Niveau 2")}</th>}
+                      {isTele && teleNetShown && <th scope="col" className="px-3 py-3 font-semibold sm:px-4">{fr("Fibre")}</th>}
+                      <th scope="col" className="px-3 py-3 font-semibold sm:px-4">{fr("À partir de")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1012,7 +1055,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
           )}
           {level !== "national" && stats.count < 3 && (
             <p className="mt-4 text-sm text-[var(--fg-2)]">
-              <Link href={themePath({ theme })} className="font-semibold underline underline-offset-2">{fr(`Voir tous les ${theme.labelPlural} au Québec`)}</Link>
+              <Link href={themePath({ theme }, locale)} className="font-semibold underline underline-offset-2">{fr(`Voir tous les ${theme.labelPlural} au Québec`)}</Link>
             </p>
           )}
         </section>
@@ -1035,7 +1078,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
             <div className="grid gap-8 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
               <div className="lg:sticky lg:top-24 lg:self-start">
                 <h2 className="text-[length:clamp(26px,3.2vw,40px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">{fr(guide.title)}</h2>
-                <p className="mt-3 text-sm text-[var(--fg-3)]">Guide rédigé par l’équipe Kabanalouer</p>
+                <p className="mt-3 text-sm text-[var(--fg-3)]">{fr("Guide rédigé par l’équipe Kabanalouer")}</p>
                 {guide.intro && <p className="mt-4 text-base leading-relaxed text-[var(--fg-2)]">{fr(guide.intro)}</p>}
               </div>
               <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
@@ -1069,7 +1112,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
         {/* ── 6. FAQ ── */}
         {faq.length > 0 && (
           <section className={`${WRAP} mt-16`}>
-            <h2 className="text-[length:clamp(24px,2.8vw,34px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">Questions fréquentes</h2>
+            <h2 className="text-[length:clamp(24px,2.8vw,34px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">{fr("Questions fréquentes")}</h2>
             <div className="mt-5 max-w-[820px] divide-y divide-[var(--border-1)] border-y border-[var(--border-1)]">
               {faq.map((f, i) => (
                 <details key={f.q} className="group py-4" {...(i === 0 ? { open: true } : {})}>
@@ -1090,7 +1133,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
             <h2 className="text-lg font-bold text-[var(--fg-1)]">{fr(level === "national" ? "Autres types de chalets" : `Autres types de chalets ${place}`)}</h2>
             <ul className="mt-4 flex flex-wrap gap-2">
               {otherThemes.map((o) => (
-                <li key={o.href}><Link href={o.href} className={`${CHIP} ${CHIP_IDLE}`}>{fr(o.label)}</Link></li>
+                <li key={o.href}><Link href={o.href} className={`${CHIP} ${CHIP_IDLE}`}>{loc(o.label)}</Link></li>
               ))}
             </ul>
           </section>

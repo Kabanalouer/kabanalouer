@@ -170,10 +170,10 @@ export async function generateMetadata({ params }: Props) {
   const locale = await getLocale();
   const isEn = locale === "en";
 
-  // Pages thème (gabarit ThemeLandingPage, français seulement) : /chalets/bord-de-l-eau[/région[/ville]]
-  if (!isEn) {
-    const themeScope = await resolveThemeTarget(segments);
-    if (themeScope && themeScope !== "not-found") return buildThemeMetadata(themeScope);
+  // Pages thème (gabarit ThemeLandingPage, FR et EN) : /chalets/bord-de-l-eau[/région[/ville]] · /en/cabins/waterfront[/région[/ville]]
+  {
+    const themeScope = await resolveThemeTarget(segments, locale);
+    if (themeScope && themeScope !== "not-found") return buildThemeMetadata(themeScope, locale);
   }
 
   const supabase = await createClient();
@@ -436,10 +436,10 @@ export default async function ChaletPage({ params, searchParams }: Props) {
   const [locale, sp] = await Promise.all([getLocale(), searchParams]);
   const isEn = locale === "en";
 
-  if (!isEn) {
-    const themeScope = await resolveThemeTarget(segments);
+  {
+    const themeScope = await resolveThemeTarget(segments, locale);
     if (themeScope === "not-found") notFound();
-    if (themeScope) return <ThemeLandingPage scope={themeScope} acces={sp.acces} filtre={sp.filtre} />;
+    if (themeScope) return <ThemeLandingPage scope={themeScope} acces={sp.acces} filtre={sp.filtre} locale={locale} />;
   }
 
   if (segments.length === 1) {
@@ -579,7 +579,7 @@ async function renderTwoSegments([slug, citySlug]: [string, string], isEn: boole
 
   const comboTheme = getComboThemeBySlug(citySlug, isEn);
   // Ancienne forme /chalets/{région}/bord-de-l-eau → /chalets/bord-de-l-eau/{région} (301, thème en premier)
-  if (comboTheme && isThemeFirstKey(comboTheme.key) && !isEn) permanentRedirect(`/chalets/${comboTheme.slugFr}/${regionConfig.slug}`);
+  if (comboTheme && isThemeFirstKey(comboTheme.key)) permanentRedirect(isEn ? `/en/cabins/${comboTheme.slugEn}/${regionConfig.slugEn}` : `/chalets/${comboTheme.slugFr}/${regionConfig.slug}`);
   if (comboTheme) return <ComboLanding theme={comboTheme} regionConfig={regionConfig} cityName={null} />;
 
   const { data: cityRows } = await supabase
@@ -610,7 +610,7 @@ async function renderThreeSegments([slug, city, chaletSlug]: [string, string, st
     const expandedCity = expandSaintSlug(city);
     if (expandedCity) permanentRedirect(`${isEn ? "/en/cabins" : "/chalets"}/${slug}/${expandedCity}/${chaletSlug}`);
     // Ancienne forme /chalets/{région}/{ville}/bord-de-l-eau → /chalets/bord-de-l-eau/{région}/{ville} (301)
-    if (isThemeFirstKey(comboTheme.key) && !isEn) permanentRedirect(`/chalets/${comboTheme.slugFr}/${regionConfig.slug}/${city}`);
+    if (isThemeFirstKey(comboTheme.key)) permanentRedirect(isEn ? `/en/cabins/${comboTheme.slugEn}/${regionConfig.slugEn}/${city}` : `/chalets/${comboTheme.slugFr}/${regionConfig.slug}/${city}`);
     const cityName = await resolveCityName(supabase, regionConfig, city);
     if (!cityName) notFound();
     return <ComboLanding theme={comboTheme} regionConfig={regionConfig} cityName={cityName} />;

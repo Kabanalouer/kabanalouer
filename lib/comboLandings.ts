@@ -133,7 +133,11 @@ export function comboPlace(region: RegionConfig, city: string | null, isEn: bool
 export function comboPath(theme: ComboTheme, region: RegionConfig, city: string | null, isEn: boolean): string {
   // Bord de l'eau (français) : nouveau gabarit, thème en premier (/chalets/bord-de-l-eau/laurentides/mille-isles).
   // L'ancienne forme /chalets/laurentides/bord-de-l-eau redirige en 301 (page.tsx).
-  if (!isEn && isThemeFirstKey(theme.key)) return `/chalets/${theme.slugFr}/${region.slug}${city ? `/${slugify(city)}` : ""}`;
+  if (isThemeFirstKey(theme.key)) {
+    return isEn
+      ? `/en/cabins/${theme.slugEn}/${region.slugEn}${city ? `/${slugify(city)}` : ""}`
+      : `/chalets/${theme.slugFr}/${region.slug}${city ? `/${slugify(city)}` : ""}`;
+  }
   const base = isEn ? `/en/cabins/${region.slugEn}` : `/chalets/${region.slug}`;
   return `${base}${city ? `/${slugify(city)}` : ""}/${isEn ? theme.slugEn : theme.slugFr}`;
 }
@@ -248,7 +252,7 @@ export function allActiveCombos(index: ComboIndex): ComboLink[] {
 
 // Page française « bord de l'eau × ville » : gérée par le gabarit ThemeLandingPage, dont l'indexation (5 fiches ou plus,
 // lib/themeRouting.ts) se calcule sur les mêmes données que la page. Le sitemap et llms.txt la prennent donc de
-// `indexableThemeCities` et non de cet index (les comptes peuvent différer d'une fiche ou deux). L'anglais garde l'ancienne règle.
+// `indexableThemeCities` et non de cet index (les comptes peuvent différer d'une fiche ou deux). L'anglais suit la même règle.
 export function isThemeLandingCityCombo(l: ComboLink): boolean {
   return isThemeFirstKey(l.theme.key);
 }

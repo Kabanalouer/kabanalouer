@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { THEMES, getActiveTheme, isThemeContentReady } from "@/content/themes";
 import type { ThemeContent } from "@/content/themes/types";
-import { getRegionByDbValue, getRegionBySlug, type RegionConfig } from "@/lib/regions";
+import { REGIONS, getRegionByDbValue, getRegionBySlug, type RegionConfig } from "@/lib/regions";
+import { getComboThemeBySlug } from "@/lib/comboLandings";
+import { translateStrings } from "@/lib/translateTheme";
 import { slugify } from "@/lib/slugify";
 import { SITE_URL } from "@/lib/siteUrl";
 import { fr, frInt } from "@/lib/frTypography";
@@ -17,10 +19,15 @@ export interface ThemeTarget {
   city?: string; // nom officiel de la ville
 }
 
-export const themePath = (t: ThemeTarget): string => {
-  const base = `/chalets/${t.theme.slug}`;
+// Adresse anglaise du thème (/en/cabins/hot-tub) : même table que les pages région × type (lib/comboLandings.ts)
+export const themeSlugFor = (theme: ThemeContent, locale: string): string =>
+  locale === "en" ? (getComboThemeBySlug(theme.slug, false)?.slugEn ?? theme.slug) : theme.slug;
+
+export const themePath = (t: ThemeTarget, locale = "fr"): string => {
+  const en = locale === "en";
+  const base = en ? `/en/cabins/${themeSlugFor(t.theme, "en")}` : `/chalets/${t.theme.slug}`;
   if (!t.region) return base;
-  return `${base}/${t.region.slug}${t.city ? `/${slugify(t.city)}` : ""}`;
+  return `${base}/${en ? t.region.slugEn : t.region.slug}${t.city ? `/${slugify(t.city)}` : ""}`;
 };
 
 // « au Québec » · « dans les Laurentides » · « à Saint-Sauveur »
@@ -36,14 +43,16 @@ export interface ThemeScope {
 }
 
 // Segments de l'adresse → page thème. null = ce n'est pas une page thème activée (le reste du site s'en occupe).
-export async function resolveThemeTarget(segments: string[]): Promise<ThemeScope | "not-found" | null> {
-  const theme = getActiveTheme(segments[0]);
+export async function resolveThemeTarget(segments: string[], locale = "fr"): Promise<ThemeScope | "not-found" | null> {
+  const en = locale === "en";
+  const frSlug = en ? getComboThemeBySlug(segments[0], true)?.slugFr : segments[0];
+  const theme = frSlug ? getActiveTheme(frSlug) : undefined;
   if (!theme) return null;
   const { rows, updatedAt } = await getThemeData(theme.slug);
   const national = computeStats(rows, updatedAt);
   if (segments.length === 1) return { target: { theme }, rows, scoped: rows, stats: national, national };
 
-  const region = getRegionBySlug(segments[1]);
+  const region = en ? REGIONS.find((r) => r.slugEn === segments[1]) : getRegionBySlug(segments[1]);
   if (!region) return "not-found";
   const regionRows = inScope(rows, region.dbValue);
   if (regionRows.length === 0) return "not-found";
@@ -68,29 +77,29 @@ export async function resolveThemeTarget(segments: string[]): Promise<ThemeScope
 
 // Index et canonical : page nationale toujours indexée ; région indexée à 3 fiches ou plus ; ville indexée à 3 fiches
 // ou plus et seulement si elle ne reprend pas toute la région (même règle que lib/comboLandings.ts).
-export function indexingOf(scope: ThemeScope): { index: boolean; canonicalPath: string } {
+export function indexingOf(scope: ThemeScope, locale = "fr"): { index: boolean; canonicalPath: string } {
   const { target, stats, regionStats, scoped } = scope;
-  if (!target.region) return { index: true, canonicalPath: themePath(target) };
+  if (!target.region) return { index: true, canonicalPath: themePath(target, locale) };
   if (!target.city) {
     const regionOwners = new Set(scoped.map((r) => r.ownerKey)).size;
     const ok = stats.count >= MIN_LISTINGS_INDEXED && regionOwners >= MIN_OWNERS_REGION_INDEXED;
     // Région non indexée : le canonical renvoie à la page nationale du thème
-    return { index: ok, canonicalPath: ok ? themePath(target) : themePath({ theme: target.theme }) };
+    return { index: ok, canonicalPath: ok ? themePath(target, locale) : themePath({ theme: target.theme }, locale) };
   }
   const redundant = regionStats ? stats.count === regionStats.count : false;
   const owners = new Set(scoped.map((r) => r.ownerKey)).size;
-  if (stats.count >= MIN_LISTINGS_CITY_INDEXED && owners >= MIN_OWNERS_CITY_INDEXED && !redundant) return { index: true, canonicalPath: themePath(target) };
-  return { index: false, canonicalPath: themePath({ theme: target.theme, region: target.region }) };
+  if (stats.count >= MIN_LISTINGS_CITY_INDEXED && owners >= MIN_OWNERS_CITY_INDEXED && !redundant) return { index: true, canonicalPath: themePath(target, locale) };
+  return { index: false, canonicalPath: themePath({ theme: target.theme, region: target.region }, locale) };
 }
 
-export function buildThemeMetadata(scope: ThemeScope): Metadata {
+export async function buildThemeMetadata(scope: ThemeScope, locale = "fr"): Promise<Metadata> {
   const { target, stats } = scope;
   const { theme } = target;
   const place = placeOf(target);
   const n = stats.count;
   const prix = stats.priceMin !== null ? `, à partir de ${frInt(stats.priceMin)} $/nuit` : "";
   // Le site ajoute déjà « | Kabanalouer » aux titres (gabarit du layout) : on ne le répète pas dans `title`
-  const title = fr(
+  const titleFr = fr(
     theme.meta
       ? `${target.region ? theme.meta.titleBase : (theme.meta.titleBaseNational ?? theme.meta.titleBase)} ${place}${n >= (theme.meta.minCountInTitle ?? 0) ? ` · ${n} chalets` : ""}`
       : target.region ? `Chalet à louer ${theme.label} ${place} · ${n} chalets` : `${theme.h1Base} au Québec · ${n} chalets`
@@ -125,7 +134,7 @@ export function buildThemeMetadata(scope: ThemeScope): Metadata {
     d.sizeKnown >= 0.3 * stats.count && d.toutesTailles > 0 ? `${d.toutesTailles} ${d.toutesTailles === 1 ? "accepte" : "acceptent"} les gros chiens` : "",
   ].filter(Boolean);
   const chiensInfos = theme.slug === "chiens-acceptes" && dogPieces.length > 0 ? ` ${dogPieces.join(", ")}.` : "";
-  const description = fr(
+  const descriptionFr = fr(
     theme.meta
       ? theme.meta.description
           .replace("{N}", String(n))
@@ -141,14 +150,25 @@ export function buildThemeMetadata(scope: ThemeScope): Metadata {
           .replace("{saunaPrive}", saunaPrive)
       : `${n} ${theme.labelPlural} à louer ${place}${prix}. Lac, rivière ou fleuve : écrivez directement au propriétaire, sans frais de service.`
   );
-  const { index, canonicalPath } = indexingOf(scope);
+  const en = locale === "en";
+  let title = titleFr;
+  let description = descriptionFr;
+  if (en) {
+    const dict = await translateStrings([titleFr, descriptionFr]);
+    title = dict.get(titleFr) ?? titleFr;
+    description = dict.get(descriptionFr) ?? descriptionFr;
+  }
+  const { index, canonicalPath } = indexingOf(scope, locale);
   const url = `${SITE_URL}${canonicalPath}`;
   return {
     title,
     description,
     ...(index ? {} : { robots: { index: false, follow: true } }),
-    alternates: { canonical: canonicalPath },
-    openGraph: { title: `${title} | Kabanalouer`, description, url, siteName: "Kabanalouer", locale: "fr_CA", type: "website" },
+    alternates: {
+      canonical: canonicalPath,
+      languages: { fr: themePath(target, "fr"), en: themePath(target, "en"), "x-default": themePath(target, "fr") },
+    },
+    openGraph: { title: `${title} | Kabanalouer`, description, url, siteName: "Kabanalouer", locale: en ? "en_CA" : "fr_CA", type: "website" },
     twitter: { card: "summary_large_image", title: `${title} | Kabanalouer`, description },
   };
 }

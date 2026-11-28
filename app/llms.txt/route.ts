@@ -5,7 +5,7 @@ import { DEALS_PATH_EN, DEALS_PATH_FR } from "@/lib/promoLabel";
 import { DOG_FRIENDLY_PATH_EN } from "@/lib/dogPolicy";
 import { ACCESSIBLE_PATH_EN } from "@/lib/accessibility";
 import { getThemeLinkVisibility } from "@/lib/themeLinks";
-import { allActiveCombos, comboLinkLabel, comboPath, getComboIndex, isThemeLandingCityCombo } from "@/lib/comboLandings";
+import { allActiveCombos, comboLinkLabel, comboPath, getComboIndex, getComboThemeBySlug, isThemeLandingCityCombo } from "@/lib/comboLandings";
 import { indexableThemeCities, indexableThemeRegions, themePath } from "@/lib/themeRouting";
 
 // llms.txt (guide des pages pour les agents IA). Généré plutôt que statique :
@@ -59,7 +59,14 @@ export async function GET() {
   const regionLinesEn = REGIONS
     .filter((r) => visibility.activeRegionSlugs.includes(r.slug))
     .map((r) => `- [Cabin rentals in ${r.nameEn}](${url(`/en/cabins/${r.slugEn}`)})`);
-  const comboLinesEn = combos.map((l) => `- [${comboLinkLabel(l, true)}](${url(comboPath(l.theme, l.region, l.city, true))}): ${l.count} cabins`);
+  const enLabel = (t: { slug: string }) => getComboThemeBySlug(t.slug, false)?.linkEn ?? t.slug;
+  const themeEnRegionLines = (await indexableThemeRegions()).map((c) => `- [${enLabel(c.target.theme)} in ${c.target.region?.nameEn}](${url(themePath(c.target, "en"))}): ${c.count} cabins`);
+  const themeEnCityLines = (await indexableThemeCities()).map((c) => `- [${enLabel(c.target.theme)} in ${c.target.city}](${url(themePath(c.target, "en"))}): ${c.count} cabins`);
+  const comboLinesEn = [
+    ...combos.filter((l) => !isThemeLandingCityCombo(l)).map((l) => `- [${comboLinkLabel(l, true)}](${url(comboPath(l.theme, l.region, l.city, true))}): ${l.count} cabins`),
+    ...themeEnRegionLines,
+    ...themeEnCityLines,
+  ];
 
   const section = (title: string, lines: string[]) => (lines.length ? [`## ${title}`, "", ...lines, ""] : []);
 
