@@ -92,7 +92,7 @@ export function buildThemeMetadata(scope: ThemeScope): Metadata {
   // Le site ajoute déjà « | Kabanalouer » aux titres (gabarit du layout) : on ne le répète pas dans `title`
   const title = fr(
     theme.meta
-      ? `${target.region ? theme.meta.titleBase : (theme.meta.titleBaseNational ?? theme.meta.titleBase)} ${place} · ${n} chalets`
+      ? `${target.region ? theme.meta.titleBase : (theme.meta.titleBaseNational ?? theme.meta.titleBase)} ${place}${n >= (theme.meta.minCountInTitle ?? 0) ? ` · ${n} chalets` : ""}`
       : target.region ? `Chalet à louer ${theme.label} ${place} · ${n} chalets` : `${theme.h1Base} au Québec · ${n} chalets`
   );
   const sx = stats.sauna;

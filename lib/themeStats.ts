@@ -89,6 +89,10 @@ export interface ThemeRow {
   down: number | null;
   up: number | null;
   cell: "bonne" | "faible" | "aucune" | null;
+  // Thème mobilité réduite (listings.reduced_mobility, accessibility_features, certification Kéroul)
+  acc: boolean;
+  accFeatures: string[];
+  kerouel: "accessible" | "partiel" | null;
   // Thème chiens (listings.dogs_* ; null = non renseigné)
   dogMax: number | null;
   dogSize: "small" | "medium" | "all" | null;
@@ -195,6 +199,20 @@ export const THEME_CODE_FILTERS: Record<string, Record<string, (amenities: unkno
 
 // Régions où le réseau de recharge public est plus clairsemé (valeurs de listings.region)
 export const EV_REMOTE_REGIONS = ["Gaspésie–Îles-de-la-Madeleine", "Côte-Nord", "Abitibi-Témiscamingue", "Saguenay–Lac-Saint-Jean", "Bas-Saint-Laurent"];
+
+// Les 9 éléments d'accessibilité (lib/accessibility.ts)
+export const ACC_FEATURE_IDS = [
+  "step_free_entrance", "wide_entrance_door", "flat_threshold",
+  "step_free_shower", "grab_bars", "turning_space",
+  "ground_floor_living", "bed_clearance", "wide_hallways",
+];
+
+// Chiffres propres au thème mobilité réduite
+export interface AccStats {
+  keroul: number;
+  byFeature: Record<string, number>;
+  unspecified: number; // accessible sans aucun des 9 éléments rempli
+}
 
 // Chiffres propres au thème télétravail
 export interface TeleStats {
@@ -318,6 +336,7 @@ export interface ThemeStats {
   billiard: BilliardStats;
   ev: EvStats;
   tele: TeleStats;
+  acc: AccStats;
   large: number; // chalets de LARGE_GROUP_GUESTS voyageurs ou plus
   pricedCount: number; // fiches avec un prix affiché
   updatedAt: string;
@@ -346,6 +365,15 @@ function spaStatsOf(rows: ThemeRow[]): SpaStats {
     bordEau: rows.filter((r) => r.spa && (r.direct || r.lake)).length,
     sauna: rows.filter((r) => r.spa && r.sauna).length,
     chiens: rows.filter((r) => r.spa && r.dogs).length,
+  };
+}
+
+function accStatsOf(rows: ThemeRow[]): AccStats {
+  const a = rows.filter((r) => r.acc);
+  return {
+    keroul: a.filter((r) => r.kerouel !== null).length,
+    byFeature: Object.fromEntries(ACC_FEATURE_IDS.map((id) => [id, a.filter((r) => r.accFeatures.includes(id)).length])),
+    unspecified: a.filter((r) => r.accFeatures.length === 0).length,
   };
 }
 
@@ -515,6 +543,7 @@ export function computeStats(allRows: ThemeRow[], updatedAt: string, regionDb?: 
     billiard: billiardStatsOf(rows),
     ev: evStatsOf(rows),
     tele: teleStatsOf(rows),
+    acc: accStatsOf(rows),
     large: rows.filter((r) => r.capacity >= LARGE_GROUP_GUESTS).length,
     pricedCount: sortedPrices.length,
     updatedAt,
@@ -566,6 +595,15 @@ export const THEME_FILTERS: Record<string, { param: "acces" | "filtre"; filters:
       { key: "deux", label: "2 chiens ou plus", suffix: "qui acceptent 2 chiens ou plus", test: (r) => (r.dogMax ?? 0) >= 2 },
       { key: "eau", label: "Au bord de l'eau", suffix: "au bord de l'eau", test: (r) => r.direct || r.lake },
       { key: "spa", label: "Avec spa", suffix: "avec spa", test: (r) => r.spa },
+    ],
+  },
+  "accessible-mobilite-reduite": {
+    param: "filtre",
+    filters: [
+      { key: "plain", label: "Plain-pied complet", suffix: "de plain-pied complet", test: (r) => r.accFeatures.includes("ground_floor_living") },
+      { key: "douche", label: "Douche sans seuil", suffix: "avec douche sans seuil", test: (r) => r.accFeatures.includes("step_free_shower") },
+      { key: "keroul", label: "Certifié Kéroul", suffix: "certifiés Kéroul", test: (r) => r.kerouel !== null },
+      { key: "eau", label: "Au bord de l'eau", suffix: "au bord de l'eau", test: (r) => r.direct || r.lake },
     ],
   },
   teletravail: {
@@ -635,7 +673,7 @@ export function yearRoundKnownEnough(stats: ThemeStats): boolean {
 // Même sous-catégories vues par la recherche (/chalets?theme=…&sub=…) : le bouton « Voir les N chalets » d'une page thème
 // filtrée mène à une liste du même nombre. Chaque filtre ci-dessus doit avoir son équivalent ici (et inversement).
 // or : au moins un de ces motifs d'équipement (JSON de confinement) ; capMin / capMax : voyageurs ; dogs : chiens acceptés.
-export interface FilterQuery { or?: object[][]; orAlso?: object[][]; regionIn?: string[]; capMin?: number; capMax?: number; dogs?: boolean; eq?: Record<string, string>; gte?: Record<string, number> }
+export interface FilterQuery { reducedMobility?: boolean; contains?: Record<string, string[]>; or?: object[][]; orAlso?: object[][]; regionIn?: string[]; capMin?: number; capMax?: number; dogs?: boolean; eq?: Record<string, string>; gte?: Record<string, number> }
 export const THEME_FILTER_QUERY: Record<string, Record<string, FilterQuery>> = {
   "bord-de-l-eau": {
     direct: { or: [[{ id: "bord-eau" }]] },
@@ -656,6 +694,14 @@ export const THEME_FILTER_QUERY: Record<string, Record<string, FilterQuery>> = {
     deux: { gte: { dogs_max: 2 } },
     eau: { or: [[{ id: "bord-eau" }], [{ id: "acces-lac" }]] },
     spa: { or: [[{ id: "spa" }]] },
+  },
+  "accessible-mobilite-reduite": {
+    // Base du thème : toujours appliquée à la recherche ?theme=accessible-mobilite-reduite
+    _base: { reducedMobility: true },
+    plain: { contains: { accessibility_features: ["ground_floor_living"] } },
+    douche: { contains: { accessibility_features: ["step_free_shower"] } },
+    keroul: { or: [[{ id: "certification-keroul" }]] },
+    eau: { or: [[{ id: "bord-eau" }], [{ id: "acces-lac" }]] },
   },
   teletravail: {
     fibre: { or: [[{ id: "wifi", details: { connexion: "Fibre optique" } }]] },
@@ -711,6 +757,12 @@ export function spaBadge(r: ThemeRow): string | null {
   return null;
 }
 
+// Badge mobilité réduite : « 7 éléments d'accessibilité sur 9 » (ou « Accessible, détails sur la fiche »)
+export function accBadge(r: ThemeRow): string {
+  const n = r.accFeatures.length;
+  return n === 0 ? "Accessible, détails sur la fiche" : `${n} élément${n > 1 ? "s" : ""} d'accessibilité sur ${ACC_FEATURE_IDS.length}`;
+}
+
 // Badge télétravail : la vitesse quand elle existe (« Fibre · 500 Mbps », « 120 Mbps », « Satellite »), sinon le bureau (null = aucun)
 export function teleBadge(r: ThemeRow): string | null {
   if (r.net === "fibre") return r.down !== null ? `Fibre · ${r.down} Mbps` : "Fibre";
@@ -755,5 +807,6 @@ export function themeBadge(themeSlug: string, r: ThemeRow): string | null {
   if (themeSlug === "table-de-billard") return billiardBadge(r);
   if (themeSlug === "borne-de-recharge") return evBadge(r);
   if (themeSlug === "teletravail") return teleBadge(r);
+  if (themeSlug === "accessible-mobilite-reduite") return accBadge(r);
   return themeSlug === "avec-spa" ? spaBadge(r) : accessBadge(r);
 }

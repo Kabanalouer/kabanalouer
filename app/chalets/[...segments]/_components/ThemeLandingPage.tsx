@@ -5,6 +5,7 @@ import ListingCard, { type Listing } from "@/components/ListingCard";
 import OwnersSlimBanner from "@/components/chalets/OwnersSlimBanner";
 import { fr, frInt } from "@/lib/frTypography";
 import PawIcon from "@/components/PawIcon";
+import { ACCESSIBILITY_GROUPS, accessibilityFeatureLabel, kerouLabel } from "@/lib/accessibility";
 import { dogPolicyShortSummary } from "@/lib/dogPolicy";
 import { getRegionBySlug } from "@/lib/regions";
 import { safeJsonLd } from "@/lib/jsonLd";
@@ -109,10 +110,11 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
   const isBillard = theme.slug === "table-de-billard";
   const isEv = theme.slug === "borne-de-recharge";
   const isTele = theme.slug === "teletravail";
+  const isAcc = theme.slug === "accessible-mobilite-reduite";
   const filterDef = THEME_FILTERS[theme.slug] ?? { param: "acces" as const, filters: [] };
   const chips = filterDef.filters
     .map((f) => ({ ...f, n: scoped.filter(f.test).length }))
-    .filter((f) => f.n >= MIN_LISTINGS_CHIP);
+    .filter((f) => f.n >= MIN_LISTINGS_CHIP && (!isAcc || scoped.length >= 10));
   const rawFilter = filterDef.param === "filtre" ? filtre : acces;
   const active = chips.find((c) => c.key === rawFilter) ?? null;
   const filtered = active ? scoped.filter(active.test) : scoped;
@@ -126,7 +128,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
   const showBig = isDog && sizeCovered && dg.toutesTailles > 0;
   const showFreeCol = showFree
   const showTwo = isDog && enough(dg.maxKnown) && dg.deuxPlus > 0;
-  const picked = pickDiverse(filtered);
+  const picked = isAcc ? [...filtered].sort((a, b) => b.accFeatures.length - a.accFeatures.length) : pickDiverse(filtered);
   const regionName = (db: string) => getRegionByDbValue(db);
   const cityHref = (db: string, c: string) => `/chalets/${theme.slug}/${regionName(db)?.slug}/${slugify(c)}`;
   const regionHref = (db: string) => `/chalets/${theme.slug}/${regionName(db)?.slug}`;
@@ -376,6 +378,12 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
     tl.visio > 0 && tl.downKnown >= 3 ? `${tl.visio} ${n1(tl.visio, "a", "ont")} une connexion suffisante pour la visio` : "",
   ].filter(Boolean);
   const nearTele = stats.byRegion.filter((r) => r.count >= 3 && ["laurentides", "lanaudiere"].includes(regionName(r.region)?.slug ?? "")).slice(0, 2);
+  // ── Mobilité réduite : phrases calculées ──
+  const ac = stats.acc;
+  const accShort = (id: string) => accessibilityFeatureLabel(id as never, "fr").split(" (")[0].toLowerCase();
+  const accStat = (n: number, text: string) =>
+    n > 0 ? `En ce moment, ${n} ${n1(n, "chalet", "chalets")} sur ${stats.count} ${n1(n, "offre", "offrent")} ${text}. Chaque fiche indique précisément les éléments disponibles.` : "";
+  const accElementsList = Object.entries(ac.byFeature).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   const concentrationFor = (slug: string) => {
     const reg = getRegionBySlug(slug);
     const cities = reg ? national.byCity.filter((c) => c.region === reg.dbValue).slice(0, 3).map((c) => c.city) : [];
@@ -428,6 +436,17 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
         evFar.length > 0
           ? ` ${upperFirst(joinFr(evFar.map((r) => regionName(r.region)?.locative ?? "")))}, où le trajet est plus long, une borne au chalet permet de repartir avec une batterie pleine.`
           : "",
+    });
+  }
+  if (isAcc) {
+    Object.assign(vars, {
+      nChalets: `${stats.count} ${n1(stats.count, "chalet", "chalets")}`,
+      accCriteria: ACCESSIBILITY_GROUPS.map((g) => `${g.label.toLowerCase()} (${g.features.map((f) => accShort(f.id)).join(", ")})`).join(" ; "),
+      accKerouel: ac.keroul > 0 ? `${ac.keroul} ${n1(ac.keroul, "chalet", "chalets")} sur Kabanalouer ${n1(ac.keroul, "est certifié", "sont certifiés")}.` : "Aucun chalet de Kabanalouer n'est certifié pour l'instant.",
+      accKerouelRegion: ac.keroul > 0 ? `Oui, ${ac.keroul} ${n1(ac.keroul, "chalet est certifié", "chalets sont certifiés")} Kéroul.` : "Pas pour l'instant.",
+      accShower: accStat(ac.byFeature.step_free_shower ?? 0, "une douche sans seuil (italienne ou de plain-pied)"),
+      accGround: accStat(ac.byFeature.ground_floor_living ?? 0, "un rez-de-chaussée complet (chambre, salon et cuisine accessibles sans marches)"),
+      accElements: accElementsList.length > 0 ? `Les propriétaires ont indiqué : ${accElementsList.map(([id, n]) => `${accShort(id)} (${n} ${n1(n, "chalet", "chalets")})`).join(" ; ")}.` : "",
     });
   }
   if (isTele) {
@@ -553,7 +572,18 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
         ? { value: String(stats.citiesCount), label: stats.citiesCount > 1 ? "villes" : "ville" }
         : { value: String(stats.regionsCount), label: stats.regionsCount > 1 ? "régions" : "région" };
   const guestsTile = stats.guestsMin !== null && stats.guestsMax !== null ? { value: `${stats.guestsMin} à ${stats.guestsMax}`, label: "voyageurs" } : null;
-  const tiles = (isTele
+  const accTiles =
+    stats.count >= 10
+      ? [
+          { value: String(stats.count), label: "chalets accessibles" },
+          ac.keroul > 0 ? { value: String(ac.keroul), label: "certifiés Kéroul" } : null,
+          (ac.byFeature.ground_floor_living ?? 0) > 0 ? { value: String(ac.byFeature.ground_floor_living), label: "de plain-pied complet" } : null,
+          (ac.byFeature.step_free_shower ?? 0) > 0 ? { value: String(ac.byFeature.step_free_shower), label: "avec douche sans seuil" } : null,
+        ]
+      : [];
+  const tiles = (isAcc
+    ? accTiles
+    : isTele
     ? [
         { value: String(stats.count), label: "chalets" },
         tl.pieceFermee > 0 ? { value: String(tl.pieceFermee), label: "avec bureau dans une pièce fermée" } : null,
@@ -635,12 +665,18 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
             </ol>
           </nav>
 
-          <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-end">
+          <div className={`mt-5 grid gap-8 ${tiles.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-end" : ""}`}>
             <div>
               <h1 className="text-[length:clamp(34px,5vw,60px)] font-extrabold leading-[1.02] tracking-[-0.045em] text-[var(--fg-1)]">
                 {fr(`${theme.h1Base} ${place}`)}
               </h1>
-              {isTele ? (
+              {isAcc ? (
+              <p className="mt-5 max-w-[62ch] text-[17px] leading-relaxed text-[var(--fg-2)]">
+                {fr(`Kabanalouer liste ${stats.count} ${n1(stats.count, "chalet déclaré accessible", "chalets déclarés accessibles")} par leur propriétaire ${place}. Pour chacun, la fiche indique lesquels de 9 éléments mesurés sont présents : entrée de plain-pied, porte d'au moins 81 cm, douche sans seuil, barres d'appui, espace de rotation de 150 cm, rez-de-chaussée complet et plus. `)}
+                {ac.keroul > 0 && fr(`${ac.keroul} ${n1(ac.keroul, "est aussi certifié", "sont aussi certifiés")} par Kéroul. `)}
+                {fr("Vous écrivez directement au propriétaire pour confirmer les mesures, sans frais de service.")}
+              </p>
+              ) : isTele ? (
               <p className="mt-5 max-w-[62ch] text-[17px] leading-relaxed text-[var(--fg-2)]">
                 {fr("Kabanalouer compte ")}
                 <strong className="font-bold text-[var(--fg-1)]">{fr(`${stats.count} ${theme.labelPlural}`)}</strong>
@@ -754,6 +790,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
               </p>
               )}
             </div>
+            {tiles.length > 0 && (
             <dl className="grid grid-cols-2 gap-3">
               {tiles.map((t) => (
                 <div key={t.label} className="rounded-[var(--radius-lg)] bg-[var(--bg-surface-alt)] p-4">
@@ -762,6 +799,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
                 </div>
               ))}
             </dl>
+            )}
           </div>
 
           {chips.length > 0 && (
@@ -785,6 +823,14 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
               const card = (
                 <ListingCard key={r.id} listing={toCardListing(r)} priority={i < 4} boldCapacity={isBillard} themeBadge={(() => { const b = badgeOf(theme.slug, r); return b ? fr(b) : undefined; })()} />
               );
+              if (isAcc) {
+                return r.kerouel ? (
+                  <div key={r.id}>
+                    {card}
+                    <p className="mt-2 text-[13px] font-semibold text-[var(--fg-2)]">{fr(kerouLabel(r.kerouel, "fr"))}</p>
+                  </div>
+                ) : card;
+              }
               if (!isDog) return card;
               // Chiens : les conditions (nombre, poids, frais) sous la carte, ou un renvoi au propriétaire
               const summary = dogPolicyShortSummary(
@@ -810,14 +856,89 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
             })}
           </div>
           <div className="mt-10 flex flex-col items-center gap-4 text-center">
-            <p className="text-sm text-[var(--fg-3)]">{fr(`${picked.length} sur ${filtered.length} chalets`)}</p>
+            {!isAcc && <p className="text-sm text-[var(--fg-3)]">{fr(`${picked.length} sur ${filtered.length} chalets`)}</p>}
             <Link href={buttonHref} className="rounded-[var(--radius-sm)] bg-[var(--fg-1)] px-7 py-[15px] text-[15px] font-bold text-white hover:opacity-90">
               {fr(`Voir les ${filtered.length} ${theme.labelPlural}${active ? ` ${active.suffix}` : ""}`)}
             </Link>
           </div>
         </section>
 
+        {isAcc && (
+          <section className="mt-16 bg-[var(--bg-inverse)] text-white">
+            <div className={`${WRAP} flex flex-col gap-6 py-12 md:flex-row md:items-center md:justify-between md:py-14`}>
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-white/70">Vous êtes proprio ?</p>
+                <h2 className="mt-2 text-[length:clamp(26px,3.2vw,40px)] font-extrabold leading-tight tracking-[-0.04em]">{fr("Votre chalet est accessible ? Ajoutez-le gratuitement")}</h2>
+                <p className="mt-3 text-base text-white/80">{fr("Les voyageurs à mobilité réduite ont très peu de choix. Indiquez les 9 éléments de votre chalet et soyez parmi les premiers qu'ils trouvent.")}</p>
+              </div>
+              <Link href="/signup?role=host&next=%2Fdashboard%2Flistings%2Fnew" className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--action)] px-6 py-3 text-sm font-semibold text-white hover:opacity-90">
+                Ajouter mon chalet
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {isAcc && (
+          <section className={`${WRAP} mt-16`}>
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--fg-3)]">Données Kabanalouer</p>
+            <h2 className="mt-2 text-[length:clamp(26px,3.2vw,40px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">
+              {fr(`Où louer un chalet accessible ${place} ?`)}
+            </h2>
+            {level === "national" ? (
+              <>
+                <p className="mt-4 max-w-[70ch] text-base leading-relaxed text-[var(--fg-2)]">{fr("Chalets accessibles par région (les pages de région n'existent qu'à partir de 3 chalets de 2 exploitants différents) :")}</p>
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {stats.byRegion.map((r) => {
+                    const o = ownerInfo(r.region);
+                    const label = `${regionName(r.region)?.name ?? r.region} (${r.count})`;
+                    return (
+                      <li key={r.region}>
+                        {r.count >= 3 && o.owners >= 2 ? (
+                          <Link href={regionHref(r.region)} className={`${CHIP} ${CHIP_IDLE}`}>{fr(label)}</Link>
+                        ) : (
+                          <span className={`${CHIP} border border-[var(--border-1)] text-[var(--fg-2)]`}>{fr(label)}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            ) : (
+              <p className="mt-4 text-sm text-[var(--fg-2)]">
+                <Link href={themePath({ theme })} className="font-semibold underline underline-offset-2">{fr("Voir tous les chalets accessibles au Québec")}</Link>
+              </p>
+            )}
+          </section>
+        )}
+
+        {isAcc && (
+          <section className={`${WRAP} mt-16`}>
+            <h2 className="text-[length:clamp(24px,2.8vw,34px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">Ce que les propriétaires précisent</h2>
+            <p className="mt-3 max-w-[70ch] text-base text-[var(--fg-2)]">Chaque fiche accessible indique lesquels de ces 9 éléments sont présents.</p>
+            <div className="mt-6 grid gap-6 md:grid-cols-3">
+              {ACCESSIBILITY_GROUPS.map((group) => (
+                <div key={group.id} className="rounded-[var(--radius-lg)] border border-[var(--border-1)] p-5">
+                  <h3 className="text-lg font-bold text-[var(--fg-1)]">{group.label}</h3>
+                  <ul className="mt-3 space-y-2 text-base text-[var(--fg-2)]">
+                    {group.features.map((f) => {
+                      const n = ac.byFeature[f.id] ?? 0;
+                      return (
+                        <li key={f.id} className="flex gap-2">
+                          <svg className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fg-3)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                          <span>{fr(f.label)}</span>
+                          {stats.count >= 5 && <span className="ml-auto shrink-0 pl-2 text-sm text-[var(--fg-3)]">{n} {n1(n, "chalet", "chalets")}</span>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* ── 3. Tableau par région ou par ville, ou données de la ville ── */}
+        {!isAcc && (
         <section className={`${WRAP} mt-16`}>
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--fg-3)]">Données Kabanalouer</p>
           <h2 className="mt-2 text-[length:clamp(26px,3.2vw,40px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">
@@ -895,6 +1016,7 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
             </p>
           )}
         </section>
+        )}
 
         {/* ── 4a. Bloc éditorial de la région (pages région seulement) ── */}
         {level === "region" && regionText && (
@@ -975,9 +1097,11 @@ export default async function ThemeLandingPage({ scope, acces, filtre }: { scope
         )}
 
         {/* ── 8. Bannière proprios mince ── */}
-        <div className={`${WRAP} mt-16`}>
-          <OwnersSlimBanner title={fr(theme.titleOwner)} />
-        </div>
+        {!isAcc && (
+          <div className={`${WRAP} mt-16`}>
+            <OwnersSlimBanner title={fr(theme.titleOwner)} />
+          </div>
+        )}
       </main>
       <Footer />
     </div>

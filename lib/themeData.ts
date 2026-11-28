@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { normalizePhotos } from "@/lib/photo";
+import { kerouLevelOf } from "@/lib/accessibility";
 import { THEME_AMENITY_IDS, sortRows, teleMatches, type ThemeRow } from "@/lib/themeStats";
 
 // Lecture des fiches d'un thème pour les pages thème (cache 24 h, comme demandé). Client service, côté serveur
@@ -76,6 +77,9 @@ export function rowFromDb(raw: Raw): ThemeRow {
     spaYear: typeof spaYear === "boolean" ? spaYear : null,
     sauna: !!saunaEntry,
     saunaAccess: saunaAcces === "Privé" ? "prive" : saunaAcces === "Partagé" ? "partage" : null,
+    acc: raw.reduced_mobility === true,
+    accFeatures: Array.isArray(raw.accessibility_features) ? (raw.accessibility_features as unknown[]).filter((x): x is string => typeof x === "string") : [],
+    kerouel: kerouLevelOf(raw.amenities),
     ws: !!wsEntry,
     wsKind: wsRaw === "Pièce fermée" ? "piece" : wsRaw === "Coin bureau" ? "coin" : wsRaw === "Table de travail" ? "table" : null,
     weekly: wsEntry?.details?.semaine === true,
@@ -103,12 +107,13 @@ export function rowFromDb(raw: Raw): ThemeRow {
 export function rowMatchesTheme(r: ThemeRow, slug: string): boolean {
   if (slug === "chiens-acceptes") return r.dogs;
   if (slug === "teletravail") return teleMatches(r);
+  if (slug === "accessible-mobilite-reduite") return r.acc;
   const ids = THEME_AMENITY_IDS[slug] ?? [];
   return (ids.includes("bord-eau") && r.direct) || (ids.includes("acces-lac") && r.lake) || (ids.includes("spa") && r.spa) || (ids.includes("sauna") && r.sauna) || (ids.includes("table-billard") && r.billiard) || (ids.includes("borne-recharge-vr") && r.ev);
 }
 
 const COLUMNS =
-  "id, title, title_en, region, city, price_low, price_on_request, capacity, bedrooms, photos, amenities, listing_number, custom_slug, unclaimed_rank, score, created_at, site_name, claim_email, host_id, dogs_allowed, dogs_max, dogs_size_limit, dogs_fee_type, dogs_fee_amount, latitude, longitude";
+  "id, title, title_en, region, city, price_low, price_on_request, capacity, bedrooms, photos, amenities, listing_number, custom_slug, unclaimed_rank, score, created_at, site_name, claim_email, host_id, reduced_mobility, accessibility_features, dogs_allowed, dogs_max, dogs_size_limit, dogs_fee_type, dogs_fee_amount, latitude, longitude";
 
 async function fetchThemeRows(slug: string): Promise<{ rows: ThemeRow[]; updatedAt: string }> {
   const supabase = createClient(
@@ -129,4 +134,4 @@ async function fetchThemeRows(slug: string): Promise<{ rows: ThemeRow[]; updated
 }
 
 // Même données pour tous les visiteurs : mises en cache 24 h (l'argument `slug` fait partie de la clé).
-export const getThemeData = unstable_cache(fetchThemeRows, ["theme-data-v7"], { revalidate: 86400 });
+export const getThemeData = unstable_cache(fetchThemeRows, ["theme-data-v8"], { revalidate: 86400 });
