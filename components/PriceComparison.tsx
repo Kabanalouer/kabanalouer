@@ -25,7 +25,7 @@ export interface PriceComparisonOverride {
   eyebrow: string;
   title: string;
   accent: string;
-  desc: string;
+  desc?: string; // absent : aucun paragraphe sous le chiffre vedette
   extra?: ReactNode;
 }
 
@@ -61,7 +61,9 @@ export default async function PriceComparison({ override }: { override?: PriceCo
             </span>
             <span className="text-[length:clamp(17px,1.6vw,20px)] font-bold text-white">{t("compareSavedOn", { nights })}</span>
           </div>
-          <p className={`max-w-[44ch] text-base leading-[1.6] text-pretty ${mutedOnDark}`}>{override?.desc ?? t("compareDesc")}</p>
+          {(override ? override.desc : t("compareDesc")) && (
+            <p className={`max-w-[44ch] text-base leading-[1.6] text-pretty ${mutedOnDark}`}>{override ? override.desc : t("compareDesc")}</p>
+          )}
           {override?.extra}
         </div>
 
