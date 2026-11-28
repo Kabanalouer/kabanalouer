@@ -1270,12 +1270,6 @@
     "subtitle": "Affichez votre chalet sur Kabanalouer et parlez directement aux voyageurs, sans commission.",
     "cta": "Inscrire mon chalet →"
   },
-  "regions": {
-    "bannerTitle": "Explorez les régions du Québec",
-    "bannerSubtitle": "Des chalets dans les plus beaux coins de la province",
-    "comingSoon": "Bientôt disponible",
-    "cabinCount": "{count, plural, one {# chalet} other {# chalets}}"
-  },
   "aPropos": {
     "updatedOn": "Mis à jour le {date}"
   },

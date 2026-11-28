@@ -127,7 +127,7 @@ async function body({ region, theme, locale, tr }: { region: RegionConfig; theme
   // ── JSON-LD ──
   const crumbs = [
     { name: "Accueil", href: lp("/") },
-    { name: "Chalets", href: lp("/chalets") },
+    { name: "Régions", href: lp("/regions") },
     { name: region.name, href: here },
   ];
   const pts = regionRows.filter((r) => r.lat !== null && r.lng !== null);

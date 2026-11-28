@@ -1270,12 +1270,6 @@
     "subtitle": "List your cabin on Kabanalouer and talk directly with travellers, commission-free.",
     "cta": "List my cabin →"
   },
-  "regions": {
-    "bannerTitle": "Explore Quebec's regions",
-    "bannerSubtitle": "Cabins in the most beautiful corners of the province",
-    "comingSoon": "Coming soon",
-    "cabinCount": "{count, plural, one {# cabin} other {# cabins}}"
-  },
   "aPropos": {
     "updatedOn": "Updated {date}"
   },
