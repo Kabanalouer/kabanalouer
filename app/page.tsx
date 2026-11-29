@@ -154,7 +154,7 @@ export default async function HomePage() {
               <span className="hero-accent text-highlight">{t("heroAccent")}</span>
             </span>
           </h1>
-          <p className="max-w-[46ch] text-[length:clamp(16px,1.6vw,19px)] leading-normal text-white/90">
+          <p className="hidden sm:block max-w-[46ch] text-[length:clamp(16px,1.6vw,19px)] leading-normal text-white/90">
             {t("heroSubtitle")}
           </p>
           {/* md+ : la pastille se limite à 860 px ; en dessous, carte pleine largeur */}

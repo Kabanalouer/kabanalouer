@@ -51,7 +51,7 @@
   --shadow-focus:         0 0 0 2px var(--snow), 0 0 0 4px rgba(232, 93, 42, 0.45);
 
   /* ---------- TYPO DISPLAY (plus grande, plus serrée) ---------- */
-  --fs-display-xl: clamp(52px, 9vw, 128px);   /* titre d'accueil */
+  --fs-display-xl: clamp(30px, 8.4vw, 128px);   /* titre d'accueil */
   --fs-display:    clamp(30px, 4vw, 48px);    /* titres de section */
   --fs-stat:       clamp(96px, 16vw, 200px);  /* chiffre vedette (148 $) */
   --tracking-display: -0.05em;
