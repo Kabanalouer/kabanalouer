@@ -526,8 +526,8 @@ export default async function ListingDetail({ listing, user, searchParams, local
             )}
 
             {/* Reviews — encadré gris pâle, comme les points forts. Masqué (pas de section vide)
-                pour une fiche non revendiquée qui n'a aucun avis. */}
-            {!(hostless && reviews.length === 0) && (
+                tant que la fiche n'a aucun avis. */}
+            {reviews.length > 0 && (
             <section className="bg-charcoal-50 rounded-2xl p-6 sm:p-8">
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 mb-6">
                 <h2 className="text-heading-2 font-semibold text-charcoal-800">{t("reviewsTitle")}</h2>
@@ -563,11 +563,7 @@ export default async function ListingDetail({ listing, user, searchParams, local
                 </div>
               )}
 
-              {reviews && reviews.length > 0 ? (
-                <ReviewsList reviews={reviews as unknown as Parameters<typeof ReviewsList>[0]["reviews"]} />
-              ) : (
-                <p className="text-charcoal-400 text-base">{t("noReviews")}</p>
-              )}
+              <ReviewsList reviews={reviews as unknown as Parameters<typeof ReviewsList>[0]["reviews"]} />
             </section>
             )}
 
