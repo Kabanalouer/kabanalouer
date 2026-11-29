@@ -4,7 +4,7 @@ import type { RegionContent } from "./types";
 const content: RegionContent = {
   slug: "lanaudiere",
   name: "Lanaudière",
-  preposition: "en Lanaudière",
+  preposition: "dans Lanaudière",
   waterIntro: "",
   spaIntro: "",
   dogsIntro: "",

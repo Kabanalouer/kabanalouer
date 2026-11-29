@@ -210,13 +210,13 @@ const REGIONS_CONTENT: RegionContent[] = [
       "Snowmobiling on hundreds of km of trails",
       "Wilderness 1 hour from Montreal",
     ],
-    meta_title_fr: "Chalets à louer en Lanaudière, Québec",
+    meta_title_fr: "Chalets à louer dans Lanaudière, Québec",
     meta_title_en: "Cabin Rentals in Lanaudière, Quebec",
-    meta_description_fr: "Chalets à louer en Lanaudière — lacs, rivières et forêts boréales. Contact direct avec les propriétaires québécois. Aucun frais de service.",
+    meta_description_fr: "Chalets à louer dans Lanaudière — lacs, rivières et forêts boréales. Contact direct avec les propriétaires québécois. Aucun frais de service.",
     meta_description_en: "Rent a cabin in Lanaudière, Quebec. Lakes, rivers, and boreal forests — direct contact with local owners. No service fees. Book your escape.",
     faq_fr: [
       {
-        question: "Quelles activités de plein air pratiquer en Lanaudière ?",
+        question: "Quelles activités de plein air pratiquer dans Lanaudière ?",
         answer: "Lanaudière est une destination de choix pour le canot, le kayak et le rafting sur les rivières Rouge, Ouareau et L'Assomption. En été, les lacs du Haut-Lanaudière sont parfaits pour la baignade et la pêche. L'hiver, la région propose ski alpin, ski de fond et motoneige.",
       },
       {

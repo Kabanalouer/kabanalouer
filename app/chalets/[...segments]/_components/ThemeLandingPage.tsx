@@ -213,7 +213,7 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
         ? stats.byCity.slice(0, 3).map((c) => `à ${c.city} (${c.count})`)
         : []
     : level === "national"
-      ? top3Ranked.map((r) => (regionName(r.region)?.locative ?? "").replace(/^en /, ""))
+      ? top3Ranked.map((r) => (regionName(r.region)?.locative ?? "").replace(/^(en |dans (?=Lanaudière))/, ""))
       : level === "region"
         ? stats.byCity.slice(0, 3).map((c) => `à ${c.city}`)
         : [];

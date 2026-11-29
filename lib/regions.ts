@@ -62,13 +62,13 @@ export const REGIONS: RegionConfig[] = [
     slugEn: "lanaudiere",
     nameEn: "Lanaudière",
     dbValue: "Lanaudière",
-    locative: "en Lanaudière",
+    locative: "dans Lanaudière",
     genitive: "de Lanaudière",
     heroImage: "/images/regions/lanaudiere.webp",
     seoText: [
       "La région de Lanaudière, juste au nord de Montréal, est un vaste territoire de lacs, de rivières et de forêts boréales idéal pour les amoureux de la nature sauvage. Du Bas-Lanaudière agricole aux montagnes du Haut-Lanaudière, la région offre une grande diversité de paysages et d'activités de plein air.",
       "L'été, les rivières L'Assomption, Ouareau et Rouge sont prisées pour le canot, le kayak et le rafting. Les lacs du Haut-Lanaudière accueillent de nombreux chalets et pourvoiries. La région abrite aussi le Festival de Lanaudière, l'un des plus importants festivals de musique classique en Amérique du Nord.",
-      "En hiver, les sentiers de ski de fond et de motoneige s'étendent à perte de vue. Plusieurs centres de ski, dont Val Saint-Côme, animent la saison froide. Un chalet en Lanaudière, c'est la garantie d'une escapade ressourçante loin de l'agitation urbaine.",
+      "En hiver, les sentiers de ski de fond et de motoneige s'étendent à perte de vue. Plusieurs centres de ski, dont Val Saint-Côme, animent la saison froide. Un chalet dans Lanaudière, c'est la garantie d'une escapade ressourçante loin de l'agitation urbaine.",
     ],
   },
   {
