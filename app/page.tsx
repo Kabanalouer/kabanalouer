@@ -137,14 +137,14 @@ export default async function HomePage() {
             className="object-cover object-[60%_center] sm:object-center"
           />
           {/* Dégradé de protection : plus dense sur mobile, où le texte prend plus de hauteur */}
-          <div className="absolute inset-0 sm:hidden bg-[linear-gradient(to_top,rgba(20,24,12,.92)_0%,rgba(20,24,12,.5)_50%,rgba(20,24,12,0)_90%)]" />
+          <div className="absolute inset-0 sm:hidden bg-[linear-gradient(to_top,rgba(20,24,12,.92)_0%,rgba(20,24,12,.72)_45%,rgba(20,24,12,.5)_75%,rgba(20,24,12,.35)_100%)]" />
           <div className="absolute inset-0 hidden sm:block bg-[linear-gradient(to_top,rgba(20,24,12,.9)_0%,rgba(20,24,12,.35)_50%,rgba(20,24,12,0)_80%)]" />
         </div>
 
         {/* Contenu aligné en bas, largeur max 1280 px centrée */}
         <div className="relative z-10 mt-auto w-full max-w-[1280px] mx-auto p-[clamp(24px,5vw,56px)] pt-8 sm:pt-[clamp(24px,5vw,56px)] flex flex-col gap-[clamp(20px,2.5vw,28px)] text-white">
           {/* Un seul <h1> : kicker (SEO) + titre d'accroche, tous deux lisibles par Google */}
-          <h1 className="hero-title">
+          <h1 className="hero-title [text-shadow:0_2px_14px_rgba(0,0,0,.45)] sm:[text-shadow:none]">
             <span className="hero-kicker block text-[length:clamp(15px,1.4vw,20px)] font-bold tracking-[-0.01em] text-white">
               {t("heroKicker")}
             </span>
