@@ -122,7 +122,7 @@ export default async function HomePage() {
       {/* ── Hero (option 1a) ── */}
       {/* Marge responsive autour de l'image ; svh : pas de saut de la barre d'adresse sur mobile.
           z-40 : les listes de la recherche (destination, calendrier) débordent du hero. */}
-      <section className="relative z-40 m-[clamp(8px,1.5vw,16px)] min-h-[min(760px,88svh)] rounded-[16px] sm:rounded-[var(--radius-hero)] flex flex-col">
+      <section className="relative z-40 m-[clamp(8px,1.5vw,16px)] min-h-0 sm:min-h-[min(760px,88svh)] rounded-[16px] sm:rounded-[var(--radius-hero)] flex flex-col">
         {/* overflow-hidden uniquement sur le wrapper de l'image */}
         <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
           {/* next/image (priority) : LCP préchargé + variantes responsive */}
@@ -142,7 +142,7 @@ export default async function HomePage() {
         </div>
 
         {/* Contenu aligné en bas, largeur max 1280 px centrée */}
-        <div className="relative z-10 mt-auto w-full max-w-[1280px] mx-auto p-[clamp(24px,5vw,56px)] flex flex-col gap-[clamp(20px,2.5vw,28px)] text-white">
+        <div className="relative z-10 mt-auto w-full max-w-[1280px] mx-auto p-[clamp(24px,5vw,56px)] pt-24 sm:pt-[clamp(24px,5vw,56px)] flex flex-col gap-[clamp(20px,2.5vw,28px)] text-white">
           {/* Un seul <h1> : kicker (SEO) + titre d'accroche, tous deux lisibles par Google */}
           <h1 className="hero-title">
             <span className="hero-kicker block text-[length:clamp(15px,1.4vw,20px)] font-bold tracking-[-0.01em] text-white">
