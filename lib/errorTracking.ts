@@ -49,10 +49,16 @@ function fingerprint(source: ErrorSource, message: string): string {
   return createHash("sha1").update(`${source}|${normalizeMessage(message)}`).digest("hex").slice(0, 32);
 }
 
+// Avertissements Node.js (pas des erreurs) : ex. « (node:8) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER… »
+// émis par l'environnement d'exécution, hors de notre code. Ils ne doivent ni remplir
+// Admin → Erreurs ni déclencher d'alerte courriel.
+const NODE_WARNING_RE = /^\(node:\d+\) (Experimental|Deprecation)Warning:/;
+
 export async function recordError(report: ErrorReport): Promise<void> {
   if (!ENABLED) return;
   try {
     const message = (report.message || "Erreur sans message").slice(0, 1000);
+    if (NODE_WARNING_RE.test(message.trim())) return;
     const fp = fingerprint(report.source, message);
     const now = Date.now();
     const last = recent.get(fp);
