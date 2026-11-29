@@ -134,7 +134,7 @@ export default async function HomeThemeShowcase({ userId }: { userId: string | n
     return (
       <>
         <h2 className={H2_CLASS}>{isEn ? TEXTS[key].titleEn : TEXTS[key].titleFr}</h2>
-        <Link href={href} className="mt-1.5 inline-block text-[15px] font-bold text-link hover:text-action-hover transition-colors">
+        <Link href={href} className="tap-area mt-1.5 inline-block text-[15px] font-bold text-link hover:text-action-hover transition-colors">
           {label}
         </Link>
       </>
@@ -146,7 +146,7 @@ export default async function HomeThemeShowcase({ userId }: { userId: string | n
   const headerRow = (key: ThemeKey, href: string) => (
     <div className="mb-6 sm:mb-8 flex flex-wrap items-end [align-items:last_baseline] justify-between gap-x-4 gap-y-2">
       <h2 className={H2_CLASS}>{isEn ? TEXTS[key].titleEn : TEXTS[key].titleFr}</h2>
-      <Link href={href} className="whitespace-nowrap text-[15px] font-bold text-link hover:text-action-hover transition-colors">
+      <Link href={href} className="tap-area whitespace-nowrap text-[15px] font-bold text-link hover:text-action-hover transition-colors">
         {linkLabel(key)}
       </Link>
     </div>

@@ -183,7 +183,7 @@ async function body({ region, theme, locale, tr }: { region: RegionConfig; theme
               {crumbs.map((c, i) => (
                 <span key={c.href + i} className="flex items-center gap-1.5">
                   {i > 0 && <span aria-hidden="true">›</span>}
-                  {i < crumbs.length - 1 ? <Link href={c.href} className="hover:text-white hover:underline">{fr(c.name)}</Link> : <span aria-current="page">{fr(c.name)}</span>}
+                  {i < crumbs.length - 1 ? <Link href={c.href} className="tap-area hover:text-white hover:underline">{fr(c.name)}</Link> : <span aria-current="page">{fr(c.name)}</span>}
                 </span>
               ))}
             </nav>
@@ -303,7 +303,7 @@ async function body({ region, theme, locale, tr }: { region: RegionConfig; theme
                 <tbody>
                   {tableCities.map((c) => (
                     <tr key={c.slug} className="border-t border-[var(--border-1)]">
-                      <th scope="row" className="px-3 py-3 font-semibold sm:px-4">{indexedCity(c.city) ? <Link href={cityPath(region, c.slug, locale)} className="text-[var(--fg-1)] underline-offset-2 hover:underline">{c.city}</Link> : c.city}</th>
+                      <th scope="row" className="px-3 py-3 font-semibold sm:px-4">{indexedCity(c.city) ? <Link href={cityPath(region, c.slug, locale)} className="tap-area text-[var(--fg-1)] underline-offset-2 hover:underline">{c.city}</Link> : c.city}</th>
                       <td className="px-3 py-3 tabular-nums sm:px-4">{c.count}</td>
                       <td className="px-3 py-3 tabular-nums sm:px-4">{c.priceFrom !== null ? fr(`${money(c.priceFrom, en)}/nuit`) : "—"}</td>
                       <td className="px-3 py-3 tabular-nums sm:px-4">{c.spa > 0 ? c.spa : "—"}</td>

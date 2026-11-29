@@ -77,7 +77,7 @@ export default async function RegionsExplorer() {
           <h2 className="text-[length:var(--fs-display)] font-extrabold tracking-[-0.04em] leading-none text-charcoal-800">
             {isEn ? "Explore by region" : "Explorer par région"}
           </h2>
-          <Link href={localePath("/regions", locale)} className="whitespace-nowrap text-[15px] font-bold text-link hover:text-action-hover transition-colors">
+          <Link href={localePath("/regions", locale)} className="tap-area whitespace-nowrap text-[15px] font-bold text-link hover:text-action-hover transition-colors">
             {isEn ? `See all ${regions.length} regions →` : `Voir les ${regions.length} régions →`}
           </Link>
         </div>

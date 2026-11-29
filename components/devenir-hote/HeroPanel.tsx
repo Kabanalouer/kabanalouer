@@ -46,7 +46,7 @@ export default function HeroPanel({ c, initial }: { c: DevenirHoteContent["hero"
               tabIndex={active ? 0 : -1}
               onClick={() => setProfile(p)}
               onKeyDown={(e) => onKey(e, i)}
-              className={`min-h-[44px] whitespace-nowrap rounded-[var(--radius-pill)] px-4 py-[9px] text-[14px] font-bold transition-colors focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] max-[420px]:px-3 max-[420px]:text-[13px] md:min-h-0 ${
+              className={`min-h-[44px] whitespace-nowrap rounded-[var(--radius-pill)] px-4 py-[9px] text-[14px] font-bold transition-colors focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] max-[420px]:px-3 max-[420px]:text-[13px] max-[360px]:whitespace-normal max-[360px]:px-2 max-[360px]:leading-tight md:min-h-0 ${
                 active ? "bg-[var(--fg-1)] text-white" : "text-charcoal-800 hover:bg-[var(--border-1)]"
               }`}
             >

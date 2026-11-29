@@ -712,7 +712,7 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
               {crumbs.map((c, i) => (
                 <li key={c.href + i} className="flex items-center gap-1.5">
                   {i > 0 && <span aria-hidden="true">›</span>}
-                  {i < crumbs.length - 1 ? <Link href={c.href} className="hover:underline">{fr(c.name)}</Link> : <span aria-current="page" className="text-[var(--fg-2)]">{fr(c.name)}</span>}
+                  {i < crumbs.length - 1 ? <Link href={c.href} className="tap-area hover:underline">{fr(c.name)}</Link> : <span aria-current="page" className="text-[var(--fg-2)]">{fr(c.name)}</span>}
                 </li>
               ))}
             </ol>
@@ -1026,7 +1026,7 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
                   <tbody>
                     {shownRows.map((row) => (
                       <tr key={row.href} className="border-t border-[var(--border-1)]">
-                        <th scope="row" className="px-3 py-3 font-semibold sm:px-4"><Link href={row.href} className="text-[var(--fg-1)] underline-offset-2 hover:underline">{fr(row.label)}</Link>{row.note && <span className="block text-[13px] font-normal text-[var(--fg-3)]">{fr(row.note)}</span>}</th>
+                        <th scope="row" className="px-3 py-3 font-semibold sm:px-4"><Link href={row.href} className="tap-area text-[var(--fg-1)] underline-offset-2 hover:underline">{fr(row.label)}</Link>{row.note && <span className="block text-[13px] font-normal text-[var(--fg-3)]">{fr(row.note)}</span>}</th>
                         <td className="px-3 py-3 tabular-nums sm:px-4">{row.count}</td>
                         {showYear && <td className="px-3 py-3 tabular-nums sm:px-4">{row.yearRound > 0 ? row.yearRound : "—"}</td>}
                         {showFreeCol && <td className="px-3 py-3 tabular-nums sm:px-4">{row.dogFree > 0 ? row.dogFree : "—"}</td>}

@@ -63,7 +63,7 @@ export default async function ConfidentialitePage() {
           <ol className="space-y-2">
             {TOC.map(({ id, label }) => (
               <li key={id}>
-                <a href={`#${id}`} className={`text-sm ${TEXT_LINK_CLASSNAME}`}>{label}</a>
+                <a href={`#${id}`} className={`py-2 text-sm ${TEXT_LINK_CLASSNAME}`}>{label}</a>
               </li>
             ))}
           </ol>
@@ -281,11 +281,11 @@ export default async function ConfidentialitePage() {
         </div>
 
         {/* Back links */}
-        <div className="mt-16 pt-8 border-t border-[#ebebeb] flex flex-col sm:flex-row gap-3">
-          <Link href={localePath("/conditions", locale)} className={`text-sm ${TEXT_LINK_CLASSNAME}`}>
+        <div className="mt-16 pt-8 border-t border-[#ebebeb] flex flex-col sm:flex-row sm:gap-3">
+          <Link href={localePath("/conditions", locale)} className={`py-2 text-sm ${TEXT_LINK_CLASSNAME}`}>
             {t("backTerms")}
           </Link>
-          <Link href={localePath("/", locale)} className="text-sm text-charcoal-400 hover:text-charcoal-600">
+          <Link href={localePath("/", locale)} className="py-2 text-sm text-charcoal-400 hover:text-charcoal-600">
             {t("backHome")}
           </Link>
         </div>

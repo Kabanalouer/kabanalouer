@@ -137,13 +137,13 @@ export default async function Footer() {
           <div className="flex flex-col sm:flex-row items-center gap-x-4 gap-y-2 text-xs text-charcoal-400">
             <p>{t("copyright")}</p>
             <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
-              <Link href={localePath("/conditions", locale)} className="hover:text-charcoal-800 transition-colors">
+              <Link href={localePath("/conditions", locale)} className="tap-area hover:text-charcoal-800 transition-colors">
                 {t("legal.terms")}
               </Link>
-              <Link href={localePath("/confidentialite", locale)} className="hover:text-charcoal-800 transition-colors">
+              <Link href={localePath("/confidentialite", locale)} className="tap-area hover:text-charcoal-800 transition-colors">
                 {t("legal.privacy")}
               </Link>
-              <ManageCookiesLink label={tc("manage")} className="hover:text-charcoal-800 transition-colors" />
+              <ManageCookiesLink label={tc("manage")} className="tap-area hover:text-charcoal-800 transition-colors" />
             </div>
           </div>
           <p className="text-xs text-charcoal-400">

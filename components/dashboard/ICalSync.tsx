@@ -87,7 +87,7 @@ export default function ICalSync({
             value={icalUrl}
             onChange={(e) => { setIcalUrl(e.target.value); setUrlSaved(false); }}
             placeholder={t("placeholder")}
-            className="flex-1 border border-charcoal-100 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            className="min-w-0 flex-1 border border-charcoal-100 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
           />
           <button
             onClick={handleSaveUrl}
@@ -100,8 +100,8 @@ export default function ICalSync({
       </div>
 
       {/* Sync controls */}
-      <div className="flex items-center justify-between p-4 bg-charcoal-50 rounded-xl">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-charcoal-50 rounded-xl">
+        <div className="min-w-0">
           <p className="text-sm font-medium text-charcoal-700">{t("lastSync")}</p>
           <p className="text-xs text-charcoal-400 mt-0.5">
             {lastSync

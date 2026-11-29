@@ -1321,6 +1321,23 @@ Tout en ligne (commits `94a35dd` → `3ac567a`). Détails techniques en section 
 - **Aperçu d'un courriel déjà envoyé** : exécuter la vraie fonction d'envoi dans `emailContext.run({ capture: (m) => … })` (`capture` est une **fonction**, pas un tableau) et écrire le HTML sur le Bureau de Simon.
 - **Restes à traiter** : test d'inscription proprio (voir plus haut), régénération du rapport du 26 octobre (accord de Simon), export GSC, suppression du code mort Airbnb de `/devenir-hote`, alignement d'autres boutons (barre mobile « Publier mon chalet », `ListYourCabinPromo`), marquer l'erreur du rapport « réglée » dans Admin → Erreurs, vérifier que les 12 relances d'invitation dues sont parties.
 
+### Session du 2026-11-28 — Audit sécurité et audit responsive
+
+**Audit sécurité** (commit `f7e308b`, publié) : aucun point critique. Corrigé :
+- **Anti-SSRF** : `lib/safeFetch.ts` (`fetchPublicText`, https seulement, DNS résolu et adresses privées refusées, ≤ 3 redirections revalidées une à une, lecture plafonnée). Utilisé par `app/api/sync-ical/route.ts` (5 Mo, 10 s) et `lib/importQueue.ts`. Les tests iCal remplacent `resolver.lookup` (le faux domaine `cal.test` ne se résout pas).
+- **Routes IA** : `lib/aiBody.ts` (`readAiJson`, 30 000 caractères max) dans les 5 routes `app/api/ai/*`.
+- Abonnement push limité à une liste de domaines (`PUSH_HOSTS`) ; `app/api/views` valide l'UUID ; `email-photo` (`..` refusé, 10 Mo, `limitInputPixels`) ; `reviews/token` (note entière) ; `auth/callback` utilise `safeNextPath` ; `safeJsonLd` dans `app/layout.tsx` ; `await requireAdminPage()` dans chaque page admin (retours, erreurs, rapports, sante).
+- Migration `supabase/harden-increment-listing-views.sql` appliquée (rollback : `_rollback.sql`). Next 16.4.6, sharp 0.35.6.
+- **Limite de photo = 2,5 Mo** (code : `MAX_SIZE_MB = 2.4`), alignée dans les textes FR/EN, `content/faqProprios.ts` et ce fichier.
+
+**Audit responsive** (60 pages environ à 320 / 375 / 768 / 1024 / 1440 px, plus 414, 820, 1280, 1920 sur les pages clés) : aucun débordement horizontal ni image cassée sur les pages publiques. Corrigé :
+- Section iCal du calendrier (`ICalSync.tsx`) : champ du lien en `min-w-0 flex-1`, ligne « Dernière synchro » en `flex-wrap`.
+- Pagination de `AdminListingsClient.tsx` : repliable à 375 px.
+- Interrupteur de `components/devenir-hote/HeroPanel.tsx` à 320 px (`max-[360px]:…`).
+- **Zones de toucher** : classe utilitaire **`.tap-area`** (`app/globals.css`) : un pseudo-élément `inset: -10px -4px` agrandit la zone cliquable sans changer la mise en page. À mettre sur tout petit lien isolé (fil d'Ariane, liens légaux du pied de page, « Voir les N chalets → », liens des tableaux de régions/thèmes, retours de Conditions et Confidentialité). Pas besoin pour un lien dans une phrase.
+- **Laissés tels quels** (décision) : points de photo des cartes (6 px, on glisse la photo), boutons « Copier le lien » de la FAQ (28 px).
+- Pas testé : vrais iPhone/Android, vue partagée Google Maps (pas de clé locale), parcours Turnstile. À surveiller en production : une vraie synchro iCal après le changement anti-SSRF.
+
 ## 14. Points en suspens
 
 ### Toujours gratuit (2026-11-02, décision de Simon ; remplace « gratuit jusqu'à nouvel ordre » du 2026-10-25)

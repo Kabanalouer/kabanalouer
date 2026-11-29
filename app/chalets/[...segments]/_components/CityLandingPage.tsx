@@ -197,7 +197,7 @@ async function body({ region, cityName, theme, locale, tr }: { region: RegionCon
               {crumbs.map((c, i) => (
                 <li key={c.href + i} className="flex items-center gap-1.5">
                   {i > 0 && <span aria-hidden="true">›</span>}
-                  {i < crumbs.length - 1 ? <Link href={c.href} className="hover:underline">{fr(c.name)}</Link> : <span aria-current="page" className="text-[var(--fg-2)]">{fr(c.name)}</span>}
+                  {i < crumbs.length - 1 ? <Link href={c.href} className="tap-area hover:underline">{fr(c.name)}</Link> : <span aria-current="page" className="text-[var(--fg-2)]">{fr(c.name)}</span>}
                 </li>
               ))}
             </ol>

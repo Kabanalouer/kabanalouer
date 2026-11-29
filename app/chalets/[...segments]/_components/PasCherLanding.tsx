@@ -222,7 +222,7 @@ async function body({ scope, filtre, locale, tr }: { scope: DealsScope; filtre?:
               {crumbs.map((c, i) => (
                 <li key={c.href + i} className="flex items-center gap-1.5">
                   {i > 0 && <span aria-hidden="true">›</span>}
-                  {i < crumbs.length - 1 ? <Link href={c.href} className="hover:underline">{fr(c.name)}</Link> : <span aria-current="page" className="text-[var(--fg-2)]">{fr(c.name)}</span>}
+                  {i < crumbs.length - 1 ? <Link href={c.href} className="tap-area hover:underline">{fr(c.name)}</Link> : <span aria-current="page" className="text-[var(--fg-2)]">{fr(c.name)}</span>}
                 </li>
               ))}
             </ol>
@@ -364,7 +364,7 @@ async function body({ scope, filtre, locale, tr }: { scope: DealsScope; filtre?:
                   {tableRows.map((row) => (
                     <tr key={row.label} className="border-t border-[var(--border-1)]">
                       <th scope="row" className="px-3 py-3 font-semibold sm:px-4">
-                        {row.linked ? <Link href={row.href} className="text-[var(--fg-1)] underline-offset-2 hover:underline">{row.label}</Link> : row.label}
+                        {row.linked ? <Link href={row.href} className="tap-area text-[var(--fg-1)] underline-offset-2 hover:underline">{row.label}</Link> : row.label}
                       </th>
                       <td className="px-3 py-3 tabular-nums sm:px-4">{row.count}</td>
                       <td className="px-3 py-3 tabular-nums sm:px-4">{fr(`${money(row.from)}/nuit`)}</td>

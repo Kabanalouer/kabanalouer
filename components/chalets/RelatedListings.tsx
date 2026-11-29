@@ -85,7 +85,7 @@ export default async function RelatedListings({
       <div className="flex items-end justify-between gap-4 mb-6 flex-wrap">
         <h2 className="text-heading-2 font-semibold text-charcoal-800">{title}</h2>
         {moreHref && (
-          <Link href={moreHref} className={`text-sm ${TEXT_LINK_CLASSNAME}`}>{moreLabel}</Link>
+          <Link href={moreHref} className={`tap-area text-sm ${TEXT_LINK_CLASSNAME}`}>{moreLabel}</Link>
         )}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -316,7 +316,7 @@ export default function AdminListingsClient({
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="px-5 py-4 border-t border-[#ebebeb] flex items-center justify-between gap-4">
+          <div className="px-5 py-4 border-t border-[#ebebeb] flex flex-wrap items-center justify-center gap-3 sm:justify-between sm:gap-4">
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
@@ -324,7 +324,7 @@ export default function AdminListingsClient({
             >
               ← Précédent
             </button>
-            <div className="flex items-center gap-1">
+            <div className="order-last flex w-full items-center justify-center gap-1 sm:order-none sm:w-auto">
               {pageNums.map((n, i) =>
                 n === "…" ? (
                   <span key={`ellipsis-${i}`} className="px-2 text-charcoal-300 text-sm">…</span>

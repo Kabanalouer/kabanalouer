@@ -41,7 +41,7 @@ export default function RegionPriceCard({ stats, locale }: { stats: RegionPriceS
             return (
               <tr key={r.slug} className="group border-t border-[var(--border-2)]">
                 <th scope="row" className="min-w-0 px-1 py-3 text-left align-top font-normal">
-                  <Link href={regionHref(r)} className="block min-w-0 text-[15px] font-bold text-charcoal-800 transition-colors group-hover:text-action">
+                  <Link href={regionHref(r)} className="tap-area block min-w-0 text-[15px] font-bold text-charcoal-800 transition-colors group-hover:text-action">
                     {name}
                   </Link>
                   <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[var(--border-1)]" aria-hidden="true">
@@ -67,7 +67,7 @@ export default function RegionPriceCard({ stats, locale }: { stats: RegionPriceS
           {isEn ? " has the lowest starting prices." : " a les prix de départ les plus bas."}
         </p>
         <p className="text-xs leading-relaxed text-charcoal-400">{c.note(date)}</p>
-        <Link href={localePath("/regions", locale)} className="text-[15px] font-bold text-link hover:text-action-hover transition-colors">
+        <Link href={localePath("/regions", locale)} className="tap-area text-[15px] font-bold text-link hover:text-action-hover transition-colors">
           {c.seeAll(stats.regionsListed)}
         </Link>
       </div>
