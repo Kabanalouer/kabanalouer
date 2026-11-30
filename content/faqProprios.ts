@@ -55,7 +55,7 @@ export const FAQ_PROPRIOS: Record<"fr" | "en", FaqProprioContent> = {
       button: "Nous écrire",
       photoAlt: "Simon Lemay",
     },
-    end: { title: "Prêt à ajouter votre chalet ?", sub: "Rapide et 100 % gratuit." },
+    end: { title: "Prêt à ajouter votre chalet ?", sub: "Rapide et 100% gratuit." },
     linkLabels: { copy: "Copier le lien vers cette question", copied: "Lien copié" },
     categories: [
       {

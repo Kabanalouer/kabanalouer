@@ -102,7 +102,7 @@ export const RECRUTEMENT: Record<"fr" | "en", RecrutementContent> = {
     },
     create: {
       h1: "Ajoutons votre chalet.",
-      sub: "Rapide et 100 % gratuit. Vous pourrez tout modifier ensuite.",
+      sub: "Rapide et 100% gratuit. Vous pourrez tout modifier ensuite.",
       steps: ["Départ", "Photos", "Détails", "Prix et calendrier", "En ligne"],
       stepOf: "Étape {n} sur {total}",
       import: {

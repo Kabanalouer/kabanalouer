@@ -80,7 +80,7 @@ const fr: DevenirHoteContent = {
     optOwner: "Je loue mon chalet",
     optManager: "Je gère plusieurs chalets",
     owner: {
-      h1: "Ajoutez votre chalet. Rapide et 100 % gratuit.",
+      h1: "Ajoutez votre chalet. Rapide et 100% gratuit.",
       sub: "Pas de frais pour publier, pas de commission sur vos réservations, pas de frais de transaction. Les voyageurs vous écrivent et vous paient directement.",
     },
     manager: {
