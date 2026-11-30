@@ -89,7 +89,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/en/chalets",           destination: "/en/cabins",        permanent: true },
-      { source: "/en/chalets/:path*",    destination: "/en/cabins/:path*", permanent: true },
+      // /en/chalets/:path* : traduit par app/[locale]/chalets/[...segments]/page.tsx (lib/legacyEnRedirect.ts), en une seule redirection
+      // Adresses anglaises sans le préfixe /en (Google les a trouvées) : 308 vers /en/cabins/…
+      { source: "/cabins/:path*",        destination: "/en/cabins/:path*", permanent: true },
       // Renommage région Capitale-Nationale → Québec (2026-09-17), voir lib/regions.ts
       { source: "/chalets/capitale-nationale",    destination: "/chalets/quebec",              permanent: true },
       { source: "/en/cabins/capitale-nationale",  destination: "/en/cabins/quebec-city-region", permanent: true },
