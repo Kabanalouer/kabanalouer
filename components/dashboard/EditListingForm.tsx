@@ -1330,21 +1330,20 @@ export default function EditListingForm({
                     <input
                       type="text"
                       inputMode="numeric"
-                      value={form.capacity >= 40 ? (locale === "en" ? "40+" : "40 et +") : String(form.capacity)}
-                      onFocus={(e) => { if (form.capacity >= 40) e.target.select(); }}
+                      value={String(form.capacity)}
                       onChange={(e) => {
                         const raw = e.target.value.replace(/[^0-9]/g, "");
                         if (raw === "") return;
                         const v = parseInt(raw);
-                        if (!isNaN(v)) set("capacity", Math.min(40, Math.max(1, v)));
+                        if (!isNaN(v)) set("capacity", Math.min(100, Math.max(1, v)));
                       }}
                       onBlur={() => { if (form.capacity < 1) set("capacity", 1); }}
                       className="w-20 text-center text-base font-semibold text-charcoal-800 border border-[#ebebeb] rounded-xl py-2 outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"
                     />
                     <button
                       type="button"
-                      onClick={() => set("capacity", Math.min(40, form.capacity + 1))}
-                      disabled={form.capacity >= 40}
+                      onClick={() => set("capacity", Math.min(100, form.capacity + 1))}
+                      disabled={form.capacity >= 100}
                       className="w-9 h-9 rounded-full border border-[#ebebeb] flex items-center justify-center text-charcoal-600 hover:border-charcoal-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors shrink-0"
                     >
                       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
@@ -1371,15 +1370,15 @@ export default function EditListingForm({
                         const raw = e.target.value.replace(/[^0-9]/g, "");
                         if (raw === "") return;
                         const v = parseInt(raw);
-                        if (!isNaN(v)) set("bedrooms", Math.min(20, Math.max(1, v)));
+                        if (!isNaN(v)) set("bedrooms", Math.min(40, Math.max(1, v)));
                       }}
                       onBlur={() => { if (form.bedrooms < 1) set("bedrooms", 1); }}
                       className="w-14 text-center text-base font-semibold text-charcoal-800 border border-[#ebebeb] rounded-xl py-2 outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"
                     />
                     <button
                       type="button"
-                      onClick={() => set("bedrooms", Math.min(20, form.bedrooms + 1))}
-                      disabled={form.bedrooms >= 20}
+                      onClick={() => set("bedrooms", Math.min(40, form.bedrooms + 1))}
+                      disabled={form.bedrooms >= 40}
                       className="w-9 h-9 rounded-full border border-[#ebebeb] flex items-center justify-center text-charcoal-600 hover:border-charcoal-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors shrink-0"
                     >
                       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
@@ -1406,15 +1405,15 @@ export default function EditListingForm({
                         const raw = e.target.value.replace(/[^0-9]/g, "");
                         if (raw === "") return;
                         const v = parseInt(raw);
-                        if (!isNaN(v)) set("bathrooms", Math.min(10, Math.max(1, v)));
+                        if (!isNaN(v)) set("bathrooms", Math.min(40, Math.max(1, v)));
                       }}
                       onBlur={() => { if (form.bathrooms < 1) set("bathrooms", 1); }}
                       className="w-14 text-center text-base font-semibold text-charcoal-800 border border-[#ebebeb] rounded-xl py-2 outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"
                     />
                     <button
                       type="button"
-                      onClick={() => set("bathrooms", Math.min(10, form.bathrooms + 1))}
-                      disabled={form.bathrooms >= 10}
+                      onClick={() => set("bathrooms", Math.min(40, form.bathrooms + 1))}
+                      disabled={form.bathrooms >= 40}
                       className="w-9 h-9 rounded-full border border-[#ebebeb] flex items-center justify-center text-charcoal-600 hover:border-charcoal-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors shrink-0"
                     >
                       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
