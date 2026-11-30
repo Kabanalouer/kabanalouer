@@ -217,7 +217,7 @@ export function useSearchForm({
   const datesLabel = checkin
     ? `${formatShortDate(checkin, intlLocale)} → ${checkout ? formatShortDate(checkout, intlLocale) : t("departurePlaceholder")}`
     : null;
-  const guestsLabel = guestTotal > 0 ? t("guestsCount", { count: guestTotal }) : null;
+  const guestsLabel = guestTotal > 0 ? t(guestTotal >= 40 ? "guestsCountMax" : "guestsCount", { count: guestTotal }) : null;
 
   const guestRows: GuestRow[] = [
     { key: "adults", label: t("adults"), sub: t("adultsSub"), val: adults,

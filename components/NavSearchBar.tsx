@@ -292,7 +292,7 @@ function NavSearchBarInner() {
   const destLabel = destSelected ? displayLabel(destSelected) : null;
   const datesLabel = checkin ? `${formatShort(checkin, intlLocale)}${checkout ? ` – ${formatShort(checkout, intlLocale)}` : ""}` : null;
   const totalGuests = adults + children + babies;
-  const guestsLabel = totalGuests > 0 ? t("guestsCount", { count: totalGuests }) : null;
+  const guestsLabel = totalGuests > 0 ? t(totalGuests >= 40 ? "guestsCountMax" : "guestsCount", { count: totalGuests }) : null;
   const popularRegions: DestItem[] = REGION_NAMES.slice(0, 5).map(r => ({ label: regionLabel(r), type: "region", value: r }));
 
   const filtersCurrentParams = {

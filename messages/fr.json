@@ -1021,6 +1021,7 @@
     "arrivalInfo": "Arrivée : {date} · Choisissez le départ",
     "guestsCount": "{count, plural, one {{count} voyageur} other {{count} voyageurs}}",
     "guestsCountShort": "{count} voy.",
+    "guestsCountMax": "{count} voyageurs et plus",
     "adults": "Adultes",
     "adultsSub": "13 ans et plus",
     "children": "Enfants",

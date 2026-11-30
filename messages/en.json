@@ -1021,6 +1021,7 @@
     "arrivalInfo": "Check-in: {date} · Choose check-out",
     "guestsCount": "{count, plural, one {{count} traveler} other {{count} travelers}}",
     "guestsCountShort": "{count} guests",
+    "guestsCountMax": "{count}+ travelers",
     "adults": "Adults",
     "adultsSub": "Ages 13 and up",
     "children": "Children",
