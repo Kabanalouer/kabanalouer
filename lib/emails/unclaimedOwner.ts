@@ -15,6 +15,7 @@ const FROM_NOREPLY = "Kabanalouer <no-reply@kabanalouer.ca>";
 const ADMIN_EMAIL = "simon.authentik@gmail.com";
 
 const REMOVE_PLACEHOLDER = { key: "lienRetrait", label: "Lien « Retirer ma fiche »", html: true } as const;
+const PREVIEW_PLACEHOLDER = { key: "lienApercu", label: "Lien « Voir l’aperçu de ma fiche » (seulement quand des fiches sont en brouillon)", html: true } as const;
 const LISTINGS_PLACEHOLDER = { key: "titresFiches", label: "Titre de chaque fiche concernée, un par ligne", html: true } as const;
 
 export const TEMPLATE_UNCLAIMED_REQUEST: EmailTemplateDef = {
@@ -47,13 +48,13 @@ export const TEMPLATE_UNCLAIMED_REQUEST: EmailTemplateDef = {
 
 export const TEMPLATE_CLAIM_LINK: EmailTemplateDef = {
   id: "claim-link",
-  placeholders: [LISTINGS_PLACEHOLDER, REMOVE_PLACEHOLDER],
+  placeholders: [LISTINGS_PLACEHOLDER, PREVIEW_PLACEHOLDER, REMOVE_PLACEHOLDER],
   defaults: {
     fr: {
       subject: "Votre lien pour activer votre fiche Kabanalouer",
       greeting: "Bonjour,",
       heading: "Activez votre fiche",
-      body: "Quelqu’un a demandé l’envoi du lien d’activation pour :\n\n{titresFiches}\n\nSi c’est vous, cliquez sur le bouton ci-dessous. Sinon, vous pouvez ignorer ce message : rien ne sera modifié.",
+      body: "Quelqu’un a demandé l’envoi du lien d’activation pour :\n\n{titresFiches}\n\n{lienApercu}\n\nSi c’est vous, cliquez sur le bouton ci-dessous. Sinon, vous pouvez ignorer ce message : rien ne sera modifié.",
       buttonLabel: "Activer ma fiche",
       footerNote: "Ce lien est valide 30 jours. {lienRetrait}",
     },
@@ -61,7 +62,7 @@ export const TEMPLATE_CLAIM_LINK: EmailTemplateDef = {
       subject: "Your link to activate your Kabanalouer listing",
       greeting: "Hello,",
       heading: "Activate your listing",
-      body: "Someone asked for the activation link for:\n\n{titresFiches}\n\nIf it was you, click the button below. Otherwise you can ignore this message: nothing will change.",
+      body: "Someone asked for the activation link for:\n\n{titresFiches}\n\n{lienApercu}\n\nIf it was you, click the button below. Otherwise you can ignore this message: nothing will change.",
       buttonLabel: "Activate my listing",
       footerNote: "This link is valid for 30 days. {lienRetrait}",
     },
@@ -202,6 +203,11 @@ function titlesHtml(titles: string[]): string {
   return titles.map((t) => `<strong>${escapeHtml(t)}</strong>`).join("<br/>");
 }
 
+function previewAnchor(lang: Lang, url: string, multiple = false): string {
+  const label = multiple ? (lang === "fr" ? "Voir l’aperçu de mes fiches" : "Preview my listings") : lang === "fr" ? "Voir l’aperçu de ma fiche" : "Preview my listing";
+  return `<a href="${url}" style="color:#c2461a;font-weight:bold;">${label}</a>`;
+}
+
 function removeAnchor(lang: Lang, url: string, multiple = false): string {
   const label = multiple ? (lang === "fr" ? "Retirer mes fiches" : "Remove my listings") : lang === "fr" ? "Retirer ma fiche" : "Remove my listing";
   return `<a href="${url}" style="color:#c2461a;">${label}</a>`;
@@ -244,9 +250,13 @@ export async function sendClaimLinkEmail(input: {
   listingTitles: string[];
   claimUrl: string;
   removeUrl: string;
+  // Aperçu privé des fiches en brouillon (même jeton) : lien affiché seulement s'il y en a
+  previewUrl?: string;
+  previewMultiple?: boolean;
 }): Promise<{ error: Error | null }> {
   const text = await resolveEmailText(TEMPLATE_CLAIM_LINK, input.lang, {
     titresFiches: titlesHtml(input.listingTitles),
+    lienApercu: input.previewUrl ? previewAnchor(input.lang, input.previewUrl, input.previewMultiple) : "",
     lienRetrait: removeAnchor(input.lang, input.removeUrl, input.listingTitles.length > 1),
   });
   const html = renderEmail({ lang: input.lang, ...text, buttonUrl: input.claimUrl });

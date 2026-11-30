@@ -169,6 +169,7 @@ export function emailTestSenders(): Record<string, Sender> {
     "claim-link": (to, lang) => sendClaimLinkEmail({
       to, lang, listingTitles: [TITLE, "Chalet des Bouleaux"],
       claimUrl: claimLink(lang, "exemple"), removeUrl: removeLink(lang, "exemple"),
+      previewUrl: previewLink(lang, "exemple"), previewMultiple: true,
     }),
     "claim-activated": (to, lang) => sendClaimActivatedEmail({
       to, lang, listingTitles: [TITLE], maskedClaimant: "j…@gmail.com", reportUrl: reportLink(lang, "exemple"),

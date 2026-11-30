@@ -9,6 +9,7 @@ import {
   createRemoveToken,
   findClaimToken,
   logOwnerEmail,
+  previewLink,
   removeLink,
   selectRemovalIds,
 } from "@/lib/claims/tokens";
@@ -89,9 +90,11 @@ async function sendLink(request: NextRequest, locale: "fr" | "en") {
   // Un seul lien couvre toutes les fiches non revendiquées de cette adresse.
   const { data: all } = await admin
     .from("listings")
-    .select("id, title, title_en")
+    .select("id, title, title_en, is_published, mode_publication")
     .eq("claim_email", email)
     .eq("claim_status", "unclaimed");
+  // Brouillons préparés pour ce propriétaire : le courriel offre aussi l'aperçu privé (même jeton, sans activer)
+  const draftCount = (all ?? []).filter((l) => !l.is_published && l.mode_publication === "brouillon").length;
   const titles = (all ?? []).map((l) => ((lang === "en" ? l.title_en : null) || l.title || (lang === "en" ? "Your listing" : "Votre fiche")) as string);
   const allIds = (all ?? []).map((l) => l.id as string);
 
@@ -108,6 +111,8 @@ async function sendLink(request: NextRequest, locale: "fr" | "en") {
     listingTitles: titles,
     claimUrl: claimLink(lang, claimRaw),
     removeUrl: removeLink(lang, removeRaw),
+    previewUrl: draftCount > 0 ? previewLink(lang, claimRaw) : undefined,
+    previewMultiple: draftCount > 1,
   });
   if (error) {
     console.error("claims/send-link: échec envoi", error);
