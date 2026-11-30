@@ -1,12 +1,13 @@
 "use client";
 
 import ListYourCabinPromo from "@/components/ListYourCabinPromo";
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, type ComponentProps } from "react";
 import dynamic from "next/dynamic";
 import { getRegionByDbValue } from "@/lib/regions";
 import ListingCard, { type Listing } from "@/components/ListingCard";
 import type { MapBounds } from "./ChaletsMap";
 import ChaletsSearchSubBar from "./ChaletsSearchSubBar";
+import MapErrorBoundary from "./MapErrorBoundary";
 import QuickFilters, { type SearchFiltersState } from "./QuickFilters";
 import ResultsPagination from "./ResultsPagination";
 import OwnersSlimBanner from "./OwnersSlimBanner";
@@ -21,7 +22,16 @@ export interface ListingForMap extends Listing {
   siteName?: string | null;
 }
 
-const ChaletsMap = dynamic(() => import("./ChaletsMap"), { ssr: false });
+const ChaletsMapInner = dynamic(() => import("./ChaletsMap"), { ssr: false });
+
+// Si Google Maps plante, seule la carte disparaît : la liste des chalets reste affichée.
+function ChaletsMap(props: ComponentProps<typeof ChaletsMapInner>) {
+  return (
+    <MapErrorBoundary>
+      <ChaletsMapInner {...props} />
+    </MapErrorBoundary>
+  );
+}
 
 interface Props {
   // Page de résultats affichée dans la liste (24 fiches complètes)
