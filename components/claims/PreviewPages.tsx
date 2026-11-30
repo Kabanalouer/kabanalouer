@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import Navbar from "@/components/Navbar";
@@ -7,7 +6,8 @@ import ListingDetail from "@/app/chalets/[...segments]/_components/ListingDetail
 import { adminSupabase } from "@/lib/sendMessage";
 import { findClaimToken, previewPath } from "@/lib/claims/tokens";
 import { LISTING_PUBLIC_COLUMNS } from "@/lib/listingColumns";
-import { normalizePhotos } from "@/lib/photo";
+import { loadPreviewCards } from "@/lib/claims/previewCards";
+import PreviewCards from "@/components/claims/PreviewCards";
 
 // Aperçu privé des fiches en brouillon (mode_publication = 'brouillon'), par le lien de l'invitation :
 // /apercu/[jeton] · /en/preview/[jeton] (liste) et /apercu/[jeton]/[fiche] (la fiche telle qu'elle paraîtra en ligne).
@@ -46,51 +46,31 @@ export async function PreviewListPage({ jeton }: { jeton: string }) {
   const lookup = await findClaimToken(admin, jeton, "claim");
   if (lookup.status !== "ok") return <Problem kind={lookup.status} />;
 
-  const { data: listings } = await admin
-    .from("listings")
-    .select("id, title, title_en, city, region, photos")
-    .eq("claim_email", lookup.token.claim_email)
-    .eq("claim_status", "unclaimed")
-    .eq("mode_publication", "brouillon")
-    .eq("is_test", false)
-    .order("title");
-  if (!listings || listings.length === 0) return <Problem kind="used" />;
+  // Les 10 premières fiches ; « Voir plus » (PreviewCards) demande les suivantes, `total` = toutes les fiches de l'adresse
+  const { cards, total } = await loadPreviewCards(admin, lookup.token.claim_email, jeton, 0, isEn);
+  if (total === 0) return <Problem kind="used" />;
 
   return (
     <Shell>
       <p className="inline-block rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">{t("banner")}</p>
-      <h1 className="mt-3 text-2xl sm:text-3xl font-bold text-charcoal-800">{t("title", { count: listings.length })}</h1>
-      <p className="mt-3 text-base text-charcoal-600">{t("intro", { count: listings.length })}</p>
+      <h1 className="mt-3 text-2xl sm:text-3xl font-bold text-charcoal-800">{t("title", { count: total })}</h1>
+      <p className="mt-3 text-base text-charcoal-600">{t("intro", { count: total })}</p>
 
-      <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-        {listings.map((l) => {
-          const title = ((isEn ? (l.title_en as string | null) : null) || (l.title as string | null) || t("untitled")) as string;
-          const photo = normalizePhotos(l.photos)[0]?.url ?? null;
-          return (
-            <li key={l.id as string} className="overflow-hidden rounded-[16px] border border-[#ebebeb] bg-white">
-              <a href={previewPath(isEn ? "en" : "fr", jeton, l.id as string)} className="block group">
-                <div className="relative aspect-[4/3] bg-charcoal-100">
-                  {photo && <Image src={photo} alt="" fill sizes="(min-width: 640px) 380px, 100vw" className="object-cover" />}
-                </div>
-                <div className="p-4">
-                  <p className="text-base font-semibold text-charcoal-800 group-hover:underline underline-offset-4">{title}</p>
-                  {(l.city || l.region) && <p className="mt-0.5 text-sm text-charcoal-500">{[l.city, l.region].filter(Boolean).join(", ")}</p>}
-                  <p className="mt-3 text-sm font-semibold text-primary">{t("view")}</p>
-                </div>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+      <PreviewCards
+        initial={cards}
+        total={total}
+        jeton={jeton}
+        labels={{ view: t("view"), untitled: t("untitled"), more: t("more"), moreError: t("moreError") }}
+      />
 
       <div className="mt-10 rounded-[16px] bg-[#f5f6ec] p-6">
-        <h2 className="text-heading-3 font-semibold text-charcoal-800">{t("activateTitle", { count: listings.length })}</h2>
+        <h2 className="text-heading-3 font-semibold text-charcoal-800">{t("activateTitle", { count: total })}</h2>
         <p className="mt-1 text-sm text-charcoal-600">{t("activateNote")}</p>
         <a
           href={claimHrefFor(isEn, jeton)}
           className="mt-4 inline-flex items-center justify-center rounded-full bg-action px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-action-hover"
         >
-          {t("activate", { count: listings.length })}
+          {t("activate", { count: total })}
         </a>
       </div>
     </Shell>

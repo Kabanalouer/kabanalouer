@@ -17,6 +17,7 @@ import { claimListingsForUser, removeUnclaimedListings, reportClaimProblem } fro
 import { sendClaimAdminAlert, sendClaimLinkEmail } from "@/lib/emails/unclaimedOwner";
 import { findUnclaimedByCitq, selectUnclaimedForEmail } from "@/lib/claims/lookup";
 import { findPage, resolveFind } from "@/lib/claims/findSearch";
+import { loadPreviewCards } from "@/lib/claims/previewCards";
 
 // Actions publiques des fiches non revendiquées (supabase/add-unclaimed-listings.sql) :
 //   send-link : « Envoyer le lien à l'adresse que vous avez » (option A, sans connexion)
@@ -25,6 +26,7 @@ import { findPage, resolveFind } from "@/lib/claims/findSearch";
 //   report    : « Signaler un problème » après une activation (jeton)
 //   lookup    : « Votre chalet est peut-être déjà ici ? » : fiches non revendiquées d'un CITQ (connexion obligatoire)
 //   request   : demande de vérification manuelle avec preuve (option B, connexion obligatoire)
+//   preview-more : « Voir plus » de l'aperçu privé /apercu/[jeton] : les 10 brouillons suivants de l'adresse du jeton (le jeton fait foi, sans connexion, lecture seule)
 //   find-more : « Voir plus » de la page publique « Trouver mon chalet » : les 10 fiches suivantes d'une recherche (sans connexion, lecture seule)
 // Toutes lisent et écrivent avec le client service ; rien n'est exposé à une session.
 
@@ -61,6 +63,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return proofRequest(request, locale);
     case "find-more":
       return findMore(request, locale);
+    case "preview-more":
+      return previewMore(request, locale);
     default:
       return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -73,6 +77,17 @@ async function findMore(request: NextRequest, locale: "fr" | "en") {
   if (offset < 0 || offset > 100_000) return bad(locale, "Requête invalide", "Invalid request");
   const search = await resolveFind(typeof body.q === "string" ? body.q : "", typeof body.ville === "string" ? body.ville : null, locale);
   return NextResponse.json({ matches: await findPage(search, offset, locale), total: search.ids.length });
+}
+
+// Tranche suivante de la liste d'aperçu : le jeton d'activation doit être valide (même règle que la page).
+async function previewMore(request: NextRequest, locale: "fr" | "en") {
+  const body = await request.json().catch(() => ({}));
+  const offset = Number.isInteger(body.offset) ? (body.offset as number) : -1;
+  if (offset < 0 || offset > 100_000 || typeof body.jeton !== "string") return bad(locale, "Requête invalide", "Invalid request");
+  const admin = adminSupabase();
+  const lookup = await findClaimToken(admin, body.jeton, "claim");
+  if (lookup.status !== "ok") return NextResponse.json({ error: lookup.status }, { status: 410 });
+  return NextResponse.json(await loadPreviewCards(admin, lookup.token.claim_email, body.jeton, offset, locale === "en"));
 }
 
 function bad(locale: "fr" | "en", fr: string, en: string, status = 400) {

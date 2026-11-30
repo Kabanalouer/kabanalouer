@@ -1561,6 +1561,8 @@
     "intro": "{count, plural, one {Voici votre fiche telle qu’elle paraîtra en ligne. Elle n’est pas publiée : les voyageurs ne la voient pas tant que vous ne l’avez pas activée.} other {Voici vos fiches telles qu’elles paraîtront en ligne. Aucune n’est publiée : les voyageurs ne les voient pas tant que vous ne les avez pas activées.}}",
     "view": "Voir l’aperçu",
     "untitled": "Fiche sans titre",
+    "more": "Voir plus",
+    "moreError": "Impossible de charger d’autres fiches. Réessayez.",
     "activateTitle": "{count, plural, one {Activez votre fiche} other {Activez vos fiches}}",
     "activateNote": "Vous créez un compte ou vous vous connectez, et vos fiches sont mises en ligne tout de suite. Rien d’autre à faire.",
     "activate": "{count, plural, one {Activer ma fiche} other {Activer mes # fiches}}"

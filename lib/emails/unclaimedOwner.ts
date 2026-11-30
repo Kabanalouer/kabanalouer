@@ -199,8 +199,14 @@ export const TEMPLATE_CLAIM_REFUSED: EmailTemplateDef = {
 
 type Lang = "fr" | "en";
 
-function titlesHtml(titles: string[]): string {
-  return titles.map((t) => `<strong>${escapeHtml(t)}</strong>`).join("<br/>");
+// Un propriétaire peut avoir plus de 100 fiches : les 10 premiers titres, puis « et N autres fiches » (l'aperçu et Mes chalets les listent toutes)
+const MAX_LISTED_TITLES = 10;
+
+function titlesHtml(titles: string[], lang: Lang): string {
+  const shown = titles.slice(0, MAX_LISTED_TITLES).map((t) => `<strong>${escapeHtml(t)}</strong>`);
+  const rest = titles.length - shown.length;
+  if (rest > 0) shown.push(lang === "fr" ? `et ${rest} autre${rest > 1 ? "s" : ""} fiche${rest > 1 ? "s" : ""}` : `and ${rest} more listing${rest > 1 ? "s" : ""}`);
+  return shown.join("<br/>");
 }
 
 function previewAnchor(lang: Lang, url: string, multiple = false): string {
@@ -255,7 +261,7 @@ export async function sendClaimLinkEmail(input: {
   previewMultiple?: boolean;
 }): Promise<{ error: Error | null }> {
   const text = await resolveEmailText(TEMPLATE_CLAIM_LINK, input.lang, {
-    titresFiches: titlesHtml(input.listingTitles),
+    titresFiches: titlesHtml(input.listingTitles, input.lang),
     lienApercu: input.previewUrl ? previewAnchor(input.lang, input.previewUrl, input.previewMultiple) : "",
     lienRetrait: removeAnchor(input.lang, input.removeUrl, input.listingTitles.length > 1),
   });
@@ -273,7 +279,7 @@ export async function sendClaimActivatedEmail(input: {
   reportUrl: string;
 }): Promise<{ error: Error | null }> {
   const text = await resolveEmailText(TEMPLATE_CLAIM_ACTIVATED, input.lang, {
-    titresFiches: titlesHtml(input.listingTitles),
+    titresFiches: titlesHtml(input.listingTitles, input.lang),
     compteMasque: input.maskedClaimant,
   });
   const html = renderEmail({ lang: input.lang, ...text, buttonUrl: input.reportUrl });
@@ -295,7 +301,7 @@ export async function sendClaimWelcomeEmail(input: {
   const offre = `<strong>${fr ? "C’est gratuit." : "It’s free."}</strong><br/><br/>`;
   const text = await resolveEmailText(input.draft ? TEMPLATE_CLAIM_WELCOME_DRAFT : TEMPLATE_CLAIM_WELCOME, input.lang, {
     prenom: input.firstName?.trim(),
-    titresFiches: titlesHtml(input.listingTitles),
+    titresFiches: titlesHtml(input.listingTitles, input.lang),
     offre,
   });
   const html = renderEmail({
@@ -322,7 +328,7 @@ export async function sendClaimDecisionEmail(input: {
     ? `<br/><br/><em>${escapeHtml(input.adminNote.trim()).replace(/\n/g, "<br/>")}</em>`
     : "";
   const text = input.approved
-    ? await resolveEmailText(TEMPLATE_CLAIM_APPROVED, input.lang, { prenom: input.firstName?.trim(), titresFiches: titlesHtml(input.listingTitles?.length ? input.listingTitles : [input.listingTitle]) })
+    ? await resolveEmailText(TEMPLATE_CLAIM_APPROVED, input.lang, { prenom: input.firstName?.trim(), titresFiches: titlesHtml(input.listingTitles?.length ? input.listingTitles : [input.listingTitle], input.lang) })
     : await resolveEmailText(TEMPLATE_CLAIM_REFUSED, input.lang, { prenom: input.firstName?.trim(), titreChalet: input.listingTitle, noteAdmin: note });
   const html = renderEmail({
     lang: input.lang,

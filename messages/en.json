@@ -1561,6 +1561,8 @@
     "intro": "{count, plural, one {Here is your listing as it will appear online. It is not published: travelers can’t see it until you activate it.} other {Here are your listings as they will appear online. None is published: travelers can’t see them until you activate them.}}",
     "view": "See the preview",
     "untitled": "Untitled listing",
+    "more": "Show more",
+    "moreError": "Couldn’t load more listings. Try again.",
     "activateTitle": "{count, plural, one {Activate your listing} other {Activate your listings}}",
     "activateNote": "You create an account or sign in, and your listings go online right away. Nothing else to do.",
     "activate": "{count, plural, one {Activate my listing} other {Activate my # listings}}"
