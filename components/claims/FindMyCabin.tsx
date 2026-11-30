@@ -23,9 +23,13 @@ export type AirbnbState = { link: string; status: "unknown" | "noid" } | null;
 
 export interface FindMyCabinProps {
   q: string;
+  // Paramètre ?ville= de l'adresse (ancienne forme), à renvoyer tel quel pour « Voir plus »
+  ville: string | null;
   city: string | null;
   searchType: SearchType | null;
+  // Les premières fiches (10) ; `total` = nombre de toutes les fiches trouvées
   matches: UnclaimedMatch[];
+  total: number;
   airbnb: AirbnbState;
   signedIn: boolean;
 }
@@ -40,25 +44,53 @@ export default function FindMyCabin(props: FindMyCabinProps) {
 
 const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 
-function FindMyCabinInner({ q, city, searchType, matches, airbnb, signedIn }: FindMyCabinProps) {
+function FindMyCabinInner({ q, ville, city, searchType, matches: firstMatches, total, airbnb, signedIn }: FindMyCabinProps) {
   const locale = useLocale();
   const isEn = locale === "en";
   const c = RECRUTEMENT[isEn ? "en" : "fr"].find;
   const tx = (s: string) => (isEn ? s : fr(s));
   const [claiming, setClaiming] = useState<UnclaimedMatch | null>(null);
+  const [extra, setExtra] = useState<UnclaimedMatch[]>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState(false);
   const searched = q.length > 0 || !!city;
+  // La page porte une clé par recherche : une nouvelle recherche repart de zéro
+  const matches = [...firstMatches, ...extra];
+
+  // « Voir plus » : les 10 fiches suivantes de la même recherche (action find-more, mêmes résultats que la page)
+  async function showMore() {
+    setLoadingMore(true);
+    setMoreError(false);
+    try {
+      const res = await fetch("/api/claims/find-more", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ q, ville, offset: matches.length }),
+      });
+      if (!res.ok) throw new Error("find-more");
+      const data = (await res.json()) as { matches: UnclaimedMatch[] };
+      setExtra((prev) => {
+        const seen = new Set([...firstMatches, ...prev].map((m) => m.id));
+        return [...prev, ...data.matches.filter((m) => !seen.has(m.id))];
+      });
+    } catch {
+      setMoreError(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   // Une recherche affichée = un événement (type de recherche et nombre de résultats, jamais le texte saisi)
   useEffect(() => {
-    if (searched && searchType) trackEvent("claim_search", { type: searchType, results: matches.length });
-  }, [searched, searchType, q, city, matches.length]);
+    if (searched && searchType) trackEvent("claim_search", { type: searchType, results: total });
+  }, [searched, searchType, q, city, total]);
 
   const heading =
-    matches.length === 0
+    total === 0
       ? null
       : city
-        ? fill(matches.length === 1 ? c.resultsCity.one : c.resultsCity.many, { n: matches.length, city })
-        : fill(matches.length === 1 ? c.resultsQuery.one : c.resultsQuery.many, { n: matches.length, q });
+        ? fill(total === 1 ? c.resultsCity.one : c.resultsCity.many, { n: total, city })
+        : fill(total === 1 ? c.resultsQuery.one : c.resultsQuery.many, { n: total, q });
 
   return (
     <div className="mx-auto grid w-full max-w-[1200px] grid-cols-[minmax(0,1fr)] gap-[clamp(40px,5vw,56px)] px-[clamp(20px,4vw,64px)] py-[clamp(40px,6vw,56px)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14">
@@ -166,6 +198,19 @@ function FindMyCabinInner({ q, city, searchType, matches, airbnb, signedIn }: Fi
                     );
                   })}
                 </ul>
+                {matches.length < total && (
+                  <div className="mt-6 flex flex-col items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={showMore}
+                      disabled={loadingMore}
+                      className="inline-flex items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-2)] bg-white px-7 py-3.5 text-[15px] font-bold leading-none text-charcoal-800 transition-colors hover:bg-[var(--bg-surface-alt)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] disabled:opacity-60 max-[480px]:w-full"
+                    >
+                      {tx(c.more)}
+                    </button>
+                    {moreError && <p className="text-sm text-error-600" role="alert">{tx(c.moreError)}</p>}
+                  </div>
+                )}
               </>
             )}
 

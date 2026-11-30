@@ -53,9 +53,6 @@ function toMatch(row: Row, locale: "fr" | "en"): UnclaimedMatch {
   };
 }
 
-// Villes : au plus ce nombre de fiches (une même ville peut en compter des centaines) ; le propriétaire peut préciser par le nom.
-const MAX_CITY_RESULTS = 100;
-
 type Light = { id: string; title: string | null; title_en: string | null; city: string | null };
 
 // Toutes les fiches réclamables, en colonnes légères (sans photos) : la comparaison des noms se fait en code (accents, « st » = « saint »).
@@ -94,7 +91,7 @@ async function claimableLight(): Promise<Light[]> {
 }
 
 // Détails (photo, adresse masquée…) des fiches trouvées, dans l'ordre donné. Une fiche déjà réclamée est écartée.
-async function hydrate(ids: string[], locale: "fr" | "en"): Promise<UnclaimedMatch[]> {
+export async function hydrateUnclaimed(ids: string[], locale: "fr" | "en"): Promise<UnclaimedMatch[]> {
   if (ids.length === 0) return [];
   const { data } = await adminSupabase().from("listings").select(COLUMNS).in("id", ids).eq("claim_status", "unclaimed");
   const byId = new Map(((data ?? []) as Row[]).map((r) => [r.id, r]));
@@ -121,24 +118,10 @@ export async function findUnclaimedByCitq(citq: string, locale: "fr" | "en"): Pr
 // Fiches non revendiquées d'une ville, pour la page publique « Trouver mon chalet » (sans compte). La base écrit
 // les villes de façons variables (« Ste-Agathe-des-Monts », « St-Zénon ») : la comparaison se fait sur les noms
 // normalisés (accents, tirets, « st » = « saint »), comme la barre de recherche.
-export async function findUnclaimedByCity(city: string, locale: "fr" | "en"): Promise<UnclaimedMatch[]> {
+export async function findUnclaimedIdsByCity(city: string): Promise<string[]> {
   const wanted = normalizeDest(city);
   if (!wanted) return [];
-  const rows = (await claimableLight()).filter((r) => r.city && normalizeDest(r.city) === wanted);
-  return hydrate(rows.slice(0, MAX_CITY_RESULTS).map((r) => r.id), locale);
-}
-
-// Fiches non revendiquées dont le titre contient tous les mots saisis (bannière « Pour les proprios » de l'accueil :
-// « Nom de votre chalet ou ville »). Comparaison sur les noms normalisés (accents, tirets, majuscules) ; 12 résultats au plus.
-export async function findUnclaimedByName(query: string, locale: "fr" | "en"): Promise<UnclaimedMatch[]> {
-  // Requête assez précise : des mots d'au moins 3 lettres (un texte comme « le » ne renvoie jamais une liste de fiches au hasard).
-  const tokens = normalizeDest(query).split(" ").filter((w) => w.length >= 3);
-  if (tokens.length === 0) return [];
-  const rows = (await claimableLight()).filter((r) => {
-    const hay = normalizeDest(`${r.title ?? ""} ${r.title_en ?? ""}`);
-    return tokens.every((w) => hay.includes(w));
-  });
-  return hydrate(rows.slice(0, 12).map((r) => r.id), locale);
+  return (await claimableLight()).filter((r) => r.city && normalizeDest(r.city) === wanted).map((r) => r.id);
 }
 
 // Fiches non activées (brouillons compris) dont l'adresse au dossier est exactement celle du compte. Jamais par
@@ -166,14 +149,15 @@ export async function findUnclaimedByEmail(email: string, locale: "fr" | "en"): 
 
 // Recherche partielle sur le titre ou la ville : tous les mots saisis (3 lettres ou plus) doivent s'y trouver, sans tenir
 // compte des accents, des tirets ni des majuscules (« tremblant » trouve Mont-Tremblant, « bois rond » trouve « Chalets Bois Rond »).
-export async function findUnclaimedByText(query: string, locale: "fr" | "en"): Promise<UnclaimedMatch[]> {
+export async function findUnclaimedIdsByText(query: string): Promise<string[]> {
   const tokens = normalizeDest(query).split(" ").filter((w) => w.length >= 3);
   if (tokens.length === 0) return [];
-  const rows = (await claimableLight()).filter((r) => {
-    const hay = normalizeDest(`${r.title ?? ""} ${r.title_en ?? ""} ${r.city ?? ""}`);
-    return tokens.every((w) => hay.includes(w));
-  });
-  return hydrate(rows.slice(0, 24).map((r) => r.id), locale);
+  return (await claimableLight())
+    .filter((r) => {
+      const hay = normalizeDest(`${r.title ?? ""} ${r.title_en ?? ""} ${r.city ?? ""}`);
+      return tokens.every((w) => hay.includes(w));
+    })
+    .map((r) => r.id);
 }
 
 // Lien Airbnb : fiches non réclamées dont l'adresse d'origine contient le même numéro d'annonce (rooms/{id}), quel que soit

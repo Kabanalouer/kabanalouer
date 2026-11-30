@@ -16,6 +16,7 @@ import {
 import { claimListingsForUser, removeUnclaimedListings, reportClaimProblem } from "@/lib/claims/actions";
 import { sendClaimAdminAlert, sendClaimLinkEmail } from "@/lib/emails/unclaimedOwner";
 import { findUnclaimedByCitq, selectUnclaimedForEmail } from "@/lib/claims/lookup";
+import { findPage, resolveFind } from "@/lib/claims/findSearch";
 
 // Actions publiques des fiches non revendiquées (supabase/add-unclaimed-listings.sql) :
 //   send-link : « Envoyer le lien à l'adresse que vous avez » (option A, sans connexion)
@@ -24,6 +25,7 @@ import { findUnclaimedByCitq, selectUnclaimedForEmail } from "@/lib/claims/looku
 //   report    : « Signaler un problème » après une activation (jeton)
 //   lookup    : « Votre chalet est peut-être déjà ici ? » : fiches non revendiquées d'un CITQ (connexion obligatoire)
 //   request   : demande de vérification manuelle avec preuve (option B, connexion obligatoire)
+//   find-more : « Voir plus » de la page publique « Trouver mon chalet » : les 10 fiches suivantes d'une recherche (sans connexion, lecture seule)
 // Toutes lisent et écrivent avec le client service ; rien n'est exposé à une session.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,9 +59,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return lookup(request, locale);
     case "request":
       return proofRequest(request, locale);
+    case "find-more":
+      return findMore(request, locale);
     default:
       return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+}
+
+// Mêmes résultats que la page (même recherche, même ordre) : la page affiche les 10 premières, chaque clic sur « Voir plus » demande les 10 suivantes.
+async function findMore(request: NextRequest, locale: "fr" | "en") {
+  const body = await request.json().catch(() => ({}));
+  const offset = Number.isInteger(body.offset) ? (body.offset as number) : -1;
+  if (offset < 0 || offset > 100_000) return bad(locale, "Requête invalide", "Invalid request");
+  const search = await resolveFind(typeof body.q === "string" ? body.q : "", typeof body.ville === "string" ? body.ville : null, locale);
+  return NextResponse.json({ matches: await findPage(search, offset, locale), total: search.ids.length });
 }
 
 function bad(locale: "fr" | "en", fr: string, en: string, status = 400) {

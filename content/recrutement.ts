@@ -21,6 +21,8 @@ export interface FindContent {
   claim: string;
   view: string;
   none: string;
+  more: string;
+  moreError: string;
   airbnbUnknown: { text: string; button: string };
   airbnbNoId: string;
   missing: { title: string; body: string; button: string };
@@ -77,6 +79,8 @@ export const RECRUTEMENT: Record<"fr" | "en", RecrutementContent> = {
       claim: "C'est mon chalet",
       view: "Voir la fiche",
       none: "Aucun chalet trouvé pour « {q} ». Essayez le nom du chalet ou la ville voisine.",
+      more: "Voir plus",
+      moreError: "Impossible de charger d'autres chalets. Réessayez.",
       airbnbUnknown: { text: "Ce chalet n'est pas encore sur Kabanalouer.", button: "Importer cette annonce" },
       airbnbNoId: "Ce lien ne ressemble pas à une annonce Airbnb. Collez le lien complet de l'annonce (airbnb.ca/rooms/12345678).",
       missing: { title: "Votre chalet n'est pas là ?", body: "Pas de problème. Créez votre annonce en quelques minutes, ou importez-la depuis Airbnb.", button: "Créer mon annonce" },
@@ -147,6 +151,8 @@ export const RECRUTEMENT: Record<"fr" | "en", RecrutementContent> = {
       claim: "This is my cabin",
       view: "View listing",
       none: "No cabin found for “{q}”. Try the cabin's name or the neighboring town.",
+      more: "Show more",
+      moreError: "Couldn't load more cabins. Try again.",
       airbnbUnknown: { text: "This cabin isn't on Kabanalouer yet.", button: "Import this listing" },
       airbnbNoId: "This link doesn't look like an Airbnb listing. Paste the full listing link (airbnb.ca/rooms/12345678).",
       missing: { title: "Your cabin isn't here?", body: "No problem. Create your listing in a few minutes, or import it from Airbnb.", button: "Create my listing" },
