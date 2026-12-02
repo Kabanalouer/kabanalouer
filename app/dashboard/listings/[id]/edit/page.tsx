@@ -154,6 +154,17 @@ export default async function EditListingPage({ params, searchParams }: Props) {
         initialLng={listing.longitude ?? null}
         initialBlocked={(blockedDates ?? []) as BlockedEntry[]}
         icalUrl={(listing.ical_url as string | null) ?? null}
+        initialGoogle={
+          listing.google_place_id
+            ? {
+                placeId: listing.google_place_id as string,
+                name: (listing.google_name as string | null) ?? "",
+                rating: listing.google_rating == null ? null : Number(listing.google_rating),
+                reviewCount: (listing.google_review_count as number | null) ?? null,
+                source: (listing.google_match_source as string | null) ?? null,
+              }
+            : null
+        }
         icalLastSync={(listing.ical_last_sync as string | null) ?? null}
         listingCreatedAt={(listing.created_at as string) ?? new Date().toISOString()}
         viewsListing={(listing.views_listing as number) ?? 0}

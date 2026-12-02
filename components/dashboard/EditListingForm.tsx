@@ -29,6 +29,7 @@ import { safeHttpUrl } from "@/lib/safeUrl";
 import { useAutosave } from "@/lib/useAutosave";
 import { getAmenityLabels, type AmenityValue } from "@/lib/amenities-catalog";
 import { localePath } from "@/lib/localePath";
+import GooglePlacePicker from "@/components/dashboard/GooglePlacePicker";
 import { formatPercent } from "@/lib/formatNumber";
 import {
   DOGS_MAX_LIMIT, DOG_SIZE_LIMITS, dogSizeLabel,
@@ -170,6 +171,7 @@ export default function EditListingForm({
   initialLng,
   initialBlocked,
   icalUrl,
+  initialGoogle,
   icalLastSync,
   listingCreatedAt,
   viewsListing,
@@ -189,6 +191,7 @@ export default function EditListingForm({
   initialLng: number | null;
   initialBlocked: BlockedEntry[];
   icalUrl: string | null;
+  initialGoogle: { placeId: string; name: string; rating: number | null; reviewCount: number | null; source: string | null } | null;
   icalLastSync: string | null;
   listingCreatedAt: string;
   viewsListing: number;
@@ -1861,6 +1864,14 @@ export default function EditListingForm({
                       placeholder={locale === "en" ? "e.g. 123456" : "ex. 123456"}
                     />
                   </div>
+                </InfoBlock>
+
+                <InfoBlock title={locale === "en" ? "Google rating" : "Note Google"}>
+                  <GooglePlacePicker
+                    listingId={listingId}
+                    initial={initialGoogle}
+                    defaultQuery={[form.title.split(/\s+[|–-]\s+/)[0], initialCity].filter(Boolean).join(" ")}
+                  />
                 </InfoBlock>
               </div>
               <RequiredNote tEdit={tEdit} />

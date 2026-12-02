@@ -861,6 +861,8 @@
     "roomLivingRoomName": "Living room {n}",
     "draftPreviewBanner": "Preview — this listing isn't published yet. Only you can see it.",
     "ownerPreviewBanner": "Preview – not published",
+    "googleRatingAria": "Google rating: {rating} out of 5, based on {count, number} reviews. Opens in a new tab.",
+    "googleReviewsCount": "{count, number} reviews",
     "ownerPreviewBack": "Back to my listings",
     "ownerPreviewActivate": "Activate my listings",
     "ownerPreviewCardTitle": "Preview of your listing",

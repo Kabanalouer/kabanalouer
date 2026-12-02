@@ -859,6 +859,8 @@
   "listing": {
     "roomBedroomName": "Chambre {n}",
     "roomLivingRoomName": "Salon {n}",
+    "googleRatingAria": "Note Google : {rating} sur 5, d'après {count, number} avis. S'ouvre dans un nouvel onglet.",
+    "googleReviewsCount": "{count, number} avis",
     "draftPreviewBanner": "Aperçu — cette annonce n'est pas encore publiée. Vous seul pouvez la voir.",
     "ownerPreviewBanner": "Aperçu – non publié",
     "ownerPreviewBack": "Retour à mes fiches",

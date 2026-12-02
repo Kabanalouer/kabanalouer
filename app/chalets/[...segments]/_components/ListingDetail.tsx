@@ -36,6 +36,7 @@ import NearbyActivities from "@/components/chalets/NearbyActivities";
 import ViewTracker from "@/components/chalets/ViewTracker";
 import AuthCodeWelcomeTrigger from "@/components/AuthCodeWelcomeTrigger";
 import { getTranslations } from "next-intl/server";
+import GoogleRating from "@/components/chalets/GoogleRating";
 import type { AmenityValue } from "@/lib/amenities-catalog";
 import { buildListingJsonLd, buildListingFaqJsonLd } from "@/lib/listing-schema";
 import { formatDecimal } from "@/lib/formatNumber";
@@ -441,6 +442,7 @@ export default async function ListingDetail({ listing, user, searchParams, local
             <p className="text-base text-charcoal-500">
               {subtitleParts.join(" · ")}
             </p>
+            <GoogleRating listing={listing} locale={locale} />
           </div>
           <div className="hidden md:flex shrink-0 mt-1 items-center gap-2">
             <ShareButton />
