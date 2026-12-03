@@ -8,6 +8,7 @@ import { localePath } from "@/lib/localePath";
 import { getRegionByDbValue } from "@/lib/regions";
 import { formatPrice } from "@/lib/formatPrice";
 import { formatPromoLines, isLastminuteVisible } from "@/lib/promoLabel";
+import { RatingInline, TopRatedPill } from "@/components/home/CardRating";
 
 // Cartes de l'accueil (option 2b) : bord de l'eau (carrousel), spa (coup de cœur + grille), télétravail (liste).
 // Présentation seulement : les chalets affichés viennent de HomeThemeShowcase, inchangés.
@@ -59,9 +60,13 @@ function Price({ listing, locale, className = "", onDark = false }: { listing: S
   return null;
 }
 
+function promoVisible(listing: ShowcaseListing): boolean {
+  return !!listing.hasPromo && !!listing.promoData && isLastminuteVisible(listing.promoData, null);
+}
+
 // Pastille en haut à gauche de la photo : toutes les promos (dernière minute comprise) = highlight.
 function PromoBadge({ listing, locale }: { listing: ShowcaseListing; locale: string }) {
-  if (!listing.hasPromo || !listing.promoData || !isLastminuteVisible(listing.promoData, null)) return null;
+  if (!listing.promoData || !promoVisible(listing)) return null;
   return (
     <span
       className="absolute top-3 left-3 z-10 text-xs font-bold px-3 py-1 rounded-[var(--radius-pill)] text-white bg-highlight"
@@ -96,15 +101,17 @@ export function GridCard({ listing, locale, userId }: { listing: ShowcaseListing
       <div className="relative aspect-[4/5] rounded-[var(--radius-lg)] overflow-hidden bg-charcoal-100">
         <Image src={d.photo} alt={listing.title} fill loading="lazy" sizes="(max-width:1024px) 50vw, 25vw" className={`object-cover ${PHOTO_ZOOM}`} />
         <PromoBadge listing={listing} locale={locale} />
+        <TopRatedPill listingId={listing.id} belowPromo={promoVisible(listing)} />
         <Heart listing={listing} userId={userId} />
       </div>
       <div className="mt-3">
         <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
           <h3 className="min-w-0 truncate text-[15px] sm:flex-1 sm:text-base font-bold text-charcoal-800">{d.name}</h3>
-          <span className="min-w-0 truncate whitespace-nowrap text-sm text-charcoal-400 sm:max-w-[50%] sm:shrink-0">{d.location}</span>
+          <RatingInline listingId={listing.id} className="sm:shrink-0" />
         </div>
-        <p className="mt-0.5 hidden sm:block truncate text-sm text-charcoal-400">
-          {d.tagline ? `${d.tagline} · ${d.guestsShort}` : d.guestsShort}
+        <p className="mt-0.5 truncate text-sm text-charcoal-400">
+          {d.location}
+          <span className="hidden sm:inline">{d.tagline ? ` · ${d.tagline} · ${d.guestsShort}` : ` · ${d.guestsShort}`}</span>
         </p>
         <Price listing={listing} locale={locale} className="mt-1 block text-[15px]" />
       </div>
@@ -124,14 +131,16 @@ export function FeaturedCard({ listing, locale, userId }: { listing: ShowcaseLis
       <Image src={d.photo} alt={listing.title} fill loading="lazy" sizes="(max-width:1024px) 100vw, 55vw" className={`object-cover ${PHOTO_ZOOM}`} />
       <span className="absolute inset-0 bg-[linear-gradient(to_top,rgba(20,24,12,.88),transparent_60%)]" aria-hidden="true" />
       <PromoBadge listing={listing} locale={locale} />
+      <TopRatedPill listingId={listing.id} belowPromo={promoVisible(listing)} />
       <Heart listing={listing} userId={userId} />
       <div className="absolute inset-x-0 bottom-0 z-10 p-5 sm:p-7 text-white">
         <span className="inline-block rounded-[var(--radius-pill)] bg-highlight px-3 py-1 text-xs font-bold uppercase tracking-[0.08em]">
           {d.isEn ? "Favorite" : "Coup de cœur"}
         </span>
         <h3 className="mt-3 text-[28px] sm:text-[32px] leading-tight font-extrabold tracking-[-0.02em]">{d.name}</h3>
-        <p className="mt-1 text-white/90 text-[15px]">
-          {[d.location, d.tagline, d.guests].filter(Boolean).join(" · ")}
+        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-white/90 text-[15px]">
+          <RatingInline listingId={listing.id} onDark separator className="text-[15px]" />
+          <span>{[d.location, d.tagline, d.guests].filter(Boolean).join(" · ")}</span>
         </p>
         <Price listing={listing} locale={locale} onDark className="mt-2 block text-base" />
       </div>
@@ -147,13 +156,16 @@ export function SmallCard({ listing, locale, userId }: { listing: ShowcaseListin
       <div className="relative aspect-[4/3] rounded-[var(--radius-lg)] overflow-hidden bg-charcoal-100">
         <Image src={d.photo} alt={listing.title} fill loading="lazy" sizes="(max-width:640px) 78vw, (max-width:1024px) 45vw, 25vw" className={`object-cover ${PHOTO_ZOOM}`} />
         <PromoBadge listing={listing} locale={locale} />
+        {/* Petite carte : avec une promo, la promo reste seule (pas de pile d'étiquettes) */}
+        {!promoVisible(listing) && <TopRatedPill listingId={listing.id} />}
         <Heart listing={listing} userId={userId} />
       </div>
       <div className="mt-3">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="min-w-0 flex-1 truncate text-base font-bold text-charcoal-800">{d.name}</h3>
-          <span className="min-w-0 max-w-[50%] shrink-0 truncate whitespace-nowrap text-sm text-charcoal-400">{d.location}</span>
+          <RatingInline listingId={listing.id} className="shrink-0" />
         </div>
+        <p className="mt-0.5 truncate text-sm text-charcoal-400">{d.location}</p>
         <Price listing={listing} locale={locale} className="mt-1 block text-[15px]" />
       </div>
     </Link>
@@ -175,11 +187,13 @@ export function RowCard({ listing, locale, userId }: { listing: ShowcaseListing;
         {/* Badge et cœur seulement dès 640 px : trop à l'étroit sur la vignette de 96 px */}
         <div className="hidden sm:block">
           <PromoBadge listing={listing} locale={locale} />
+          <TopRatedPill listingId={listing.id} belowPromo={promoVisible(listing)} />
           <Heart listing={listing} userId={userId} />
         </div>
       </div>
       <div className="min-w-0 self-end sm:self-center">
         <h3 className="truncate text-[17px] font-bold text-charcoal-800">{d.name}</h3>
+        <RatingInline listingId={listing.id} className="mt-0.5" />
         <p className="mt-0.5 truncate text-sm text-charcoal-400">{sub}</p>
         <p className="mt-0.5 truncate text-sm text-charcoal-400">{`${d.guests} · ${d.rooms}`}</p>
       </div>
