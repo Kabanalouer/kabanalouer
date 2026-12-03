@@ -35,18 +35,15 @@ export async function POST(req: NextRequest) {
   }
   viewThrottle.set(key, now);
 
-  const supabase = adminSupabase();
+  // Les robots (Google, aperçus de liens, moniteurs) ne sont pas des visiteurs.
+  const userAgent = req.headers.get("user-agent") ?? "";
+  if (!userAgent || /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|monitor|uptime/i.test(userAgent)) {
+    return NextResponse.json({ ok: true });
+  }
 
-  const { data } = await supabase
-    .from("listings")
-    .select("views_listing")
-    .eq("id", listingId)
-    .single();
-
-  await supabase
-    .from("listings")
-    .update({ views_listing: ((data?.views_listing as number) ?? 0) + 1 })
-    .eq("id", listingId);
+  // Une seule source de comptage, atomique : +1 pour le jour (table listing_view_daily) et +1 au total de la fiche.
+  const { error } = await adminSupabase().rpc("record_listing_view", { p_listing_id: listingId });
+  if (error) console.warn("views: comptage impossible", error.message);
 
   return NextResponse.json({ ok: true });
 }

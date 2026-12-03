@@ -132,8 +132,7 @@ export default async function ListingDetail({ listing, user, searchParams, local
         .single();
   const maskedClaimEmail = isUnclaimed ? await getMaskedClaimEmail(listing.id as string) : null;
 
-  // Increment view count (fire and forget — don't block page render)
-  if (!ownerPreview) void supabase.rpc("increment_listing_views", { p_listing_id: id });
+  // Les consultations ne sont plus comptées ici (chaque affichage serveur, robots et proprio compris) : voir ViewTracker et /api/views.
 
   // User profile for pre-filling the contact form
   const { data: userProfile } = user
