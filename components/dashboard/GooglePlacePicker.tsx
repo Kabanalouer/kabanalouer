@@ -14,7 +14,7 @@ type Linked = { placeId: string; name: string; rating: number | null; reviewCoun
 
 const TEXT = {
   fr: {
-    intro: (min: number) => `Si votre chalet ou votre entreprise a une fiche Google, sa note s'affichera sous le titre de votre annonce, avec un lien vers Google (à partir de ${min} avis). Elle se met à jour automatiquement.`,
+    intro: (min: number) => `Si votre chalet ou votre entreprise a une fiche Google, sa note s'affichera dans la section Avis de votre annonce, avec un lien vers Google (à partir de ${min} avis). Elle se met à jour automatiquement.`,
     linked: "Lié à",
     auto: "Lien trouvé automatiquement. Si ce n'est pas votre établissement, cliquez sur Changer ou Retirer.",
     reviews: (n: number) => `${n} avis`,
@@ -35,7 +35,7 @@ const TEXT = {
     verify: "Vérifiez que c'est bien votre établissement : la note affichée sera la sienne.",
   },
   en: {
-    intro: (min: number) => `If your cabin or business has a Google listing, its rating will appear under your listing title, with a link to Google (from ${min} reviews). It updates automatically.`,
+    intro: (min: number) => `If your cabin or business has a Google listing, its rating will appear in the Reviews section of your listing, with a link to Google (from ${min} reviews). It updates automatically.`,
     linked: "Linked to",
     auto: "Link found automatically. If this isn't your business, click Change or Remove.",
     reviews: (n: number) => `${n} reviews`,

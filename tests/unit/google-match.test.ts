@@ -48,7 +48,7 @@ test("liaison : une autre ville est refusée, même avec le même nom", () => {
 });
 
 test("liaison : pas assez d'avis ou pas de note, rien", () => {
-  assert.equal(pickMatch(evasion, [place({ reviewCount: 9 })]).status, "none");
+  assert.equal(pickMatch(evasion, [place({ reviewCount: 2 })]).status, "none");
   assert.equal(pickMatch(evasion, [place({ rating: null })]).status, "none");
 });
 

@@ -1,6 +1,6 @@
 // Règle d'affichage de la note Google d'une fiche (partagée entre la fiche publique et le formulaire du proprio).
-// Sous ce nombre d'avis, une note n'est pas représentative : on ne l'affiche pas (décision de Simon à confirmer).
-export const MIN_GOOGLE_REVIEWS = 10;
+// Sous ce nombre d'avis, on n'affiche pas la note (décision de Simon, 2026-12-03 : à partir de 3 avis).
+export const MIN_GOOGLE_REVIEWS = 3;
 
 export type GoogleRatingFields = {
   google_rating?: number | string | null;
