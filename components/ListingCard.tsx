@@ -12,6 +12,9 @@ import { buildListingPath } from "@/lib/listingUrl";
 import { getRegionByDbValue } from "@/lib/regions";
 import { formatPrice } from "@/lib/formatPrice";
 import { splitListingTitle } from "@/lib/splitListingTitle";
+import { formatDecimal } from "@/lib/formatNumber";
+import { isTopRated } from "@/lib/listingRating";
+import { useListingRating, useShowNewLabel } from "@/components/ListingRatings";
 
 export interface Listing {
   id: string;
@@ -114,6 +117,8 @@ export default function ListingCard({
   const location = listing.city?.trim() || regionLabel;
   // Nom court (avant « | », « - » ou « – ») ; le titre complet reste dans l'alt et le title du lien
   const { name, tagline } = splitListingTitle(listing.title);
+  const rating = useListingRating(listing.id);
+  const showNew = useShowNewLabel(listing.id);
 
   return (
     <Link href={listingHref} title={listing.title} className="group block">
@@ -228,6 +233,11 @@ export default function ListingCard({
 
         {/* Badges */}
         <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5 z-10">
+          {isTopRated(rating) && (
+            <span className="bg-white/[.94] text-[var(--fg-1)] text-xs font-semibold px-3 py-1 rounded-full">
+              {t("topRated")}
+            </span>
+          )}
           {themeBadge && (
             <span className="bg-white/[.94] text-[var(--fg-1)] text-xs font-semibold px-3 py-1 rounded-full">
               {themeBadge}
@@ -264,17 +274,33 @@ export default function ListingCard({
 
       {/* ── Info ── */}
       <div>
-        {/* Ligne 1 : nom à gauche, ville à droite */}
+        {/* Ligne 1 : nom à gauche, note à droite (« Nouveau » sans note) */}
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="min-w-0 flex-1 truncate text-base font-bold leading-snug text-[var(--fg-1)]">{name}</h3>
-          <span className="shrink-0 whitespace-nowrap text-sm text-[var(--fg-3)]">{location}</span>
+          {(rating || showNew) && (
+            <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-[var(--fg-1)]">
+              <svg className="h-3.5 w-3.5 self-center text-star" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.8 4.8 17.6l1-5.8L1.5 7.7l5.9-.9L10 1.5z" />
+              </svg>
+              {rating ? (
+                <>
+                  <span className="font-semibold">{formatDecimal(rating.value, locale)}</span>
+                  <span className="text-[var(--fg-3)]">({rating.count})</span>
+                </>
+              ) : (
+                <span className="font-semibold">{t("isNew")}</span>
+              )}
+            </span>
+          )}
         </div>
 
         {/* Ligne 2 : accroche (cachée sous 640 px) */}
         {tagline && <p className="mt-0.5 hidden truncate text-sm text-[var(--fg-3)] sm:block">{tagline}</p>}
 
-        {/* Ligne 3 : voyageurs · chambres */}
+        {/* Ligne 3 : ville · voyageurs · chambres */}
         <p className="mt-0.5 text-sm text-[var(--fg-3)]">
+          {location}
+          {" · "}
           {boldCapacity ? <strong className="font-bold text-[var(--fg-2)]">{t("travelers", { count: listing.capacity })}</strong> : t("travelers", { count: listing.capacity })}
           {" · "}
           {t("bedrooms", { count: listing.bedrooms })}

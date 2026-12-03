@@ -11,6 +11,8 @@ import SiteVisitTracker from "@/components/SiteVisitTracker";
 import SignupTracker from "@/components/SignupTracker";
 import ErrorReporter from "@/components/ErrorReporter";
 import ConsentBanner from "@/components/ConsentBanner";
+import { ListingRatingsProvider } from "@/components/ListingRatings";
+import { getListingRatings } from "@/lib/listingRatings";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -118,6 +120,7 @@ export default async function RootLayout({
 }) {
   const locale = await getLocale();
   const messages = await getMessages();
+  const ratings = await getListingRatings();
   const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
   const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
@@ -134,7 +137,7 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: safeJsonLd(siteGraphJsonLd(locale === "en")) }}
         />
         <NextIntlClientProvider locale={locale} messages={messages}>
-          {children}
+          <ListingRatingsProvider ratings={ratings}>{children}</ListingRatingsProvider>
           <ConsentBanner />
         </NextIntlClientProvider>
       </body>

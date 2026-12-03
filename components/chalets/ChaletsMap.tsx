@@ -8,7 +8,24 @@ import { useTranslations, useLocale } from "next-intl";
 import { localePath } from "@/lib/localePath";
 import { buildListingPath } from "@/lib/listingUrl";
 import { getRegionByDbValue } from "@/lib/regions";
+import { formatDecimal } from "@/lib/formatNumber";
+import { useListingRating } from "@/components/ListingRatings";
 import { REGION_BOUNDS, SOUTHERN_QUEBEC_BOUNDS, type GeoBounds } from "@/lib/regionBounds";
+
+// Note du chalet dans la bulle de la carte (rien si la fiche n'a pas de note)
+function BubbleRating({ listingId, locale }: { listingId: string; locale: string }) {
+  const rating = useListingRating(listingId);
+  if (!rating) return null;
+  return (
+    <p className="mb-0.5 flex items-center gap-1 text-xs text-charcoal-800">
+      <svg className="h-3 w-3 text-star" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.8 4.8 17.6l1-5.8L1.5 7.7l5.9-.9L10 1.5z" />
+      </svg>
+      <span className="font-semibold">{formatDecimal(rating.value, locale)}</span>
+      <span className="text-charcoal-500">({rating.count})</span>
+    </p>
+  );
+}
 
 const QUEBEC_CENTER = { lat: 46.8, lng: -72.0 };
 
@@ -249,6 +266,7 @@ function MapContent({
               />
             )}
             <p className="font-semibold text-charcoal-900 text-sm leading-snug mb-0.5 line-clamp-2">{selected.title}</p>
+            <BubbleRating listingId={selected.id} locale={locale} />
             <p className="text-xs text-charcoal-500 mb-2">
               {selected.city ? `${selected.city}, ${selectedRegion}` : selectedRegion}
             </p>

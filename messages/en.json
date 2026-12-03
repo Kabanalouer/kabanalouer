@@ -1093,6 +1093,7 @@
     "perNight": "/night",
     "featured": "Featured",
     "isNew": "New",
+    "topRated": "Guest favorite",
     "prevPhoto": "Previous photo",
     "nextPhoto": "Next photo",
     "priceFromLabel": "From",
