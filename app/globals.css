@@ -43,7 +43,7 @@
   --color-success-800: #166534;
 
   /* Étoiles des avis — gris foncé, comme Airbnb (sobre, meilleur contraste) */
-  --color-star: #222222;
+  --color-star: #fbbc04;
 
   /* Accent = Braise : promo, favoris, notifications ET boutons d'action (v4).
      Mêmes classes qu'avant (bg-accent, text-accent), nouvelle teinte. */

@@ -75,7 +75,7 @@ export async function sendReviewRepliedEmail({
   const safeComment = comment ? escapeHtml(comment) : null;
   const reviewBlock =
     `<br><br>${label(fr ? "Votre avis" : "Your review")}<br>` +
-    `<span style="color:#222222;font-size:20px;letter-spacing:2px;">${stars}</span>` +
+    `<span style="color:#fbbc04;font-size:20px;letter-spacing:2px;">${stars}</span>` +
     (safeComment ? (fr ? `<br><em>«\u00a0${safeComment}\u00a0»</em>` : `<br><em>"${safeComment}"</em>`) : "");
   const safeHost = escapeHtml(hostFirstName);
   const replyBlock =

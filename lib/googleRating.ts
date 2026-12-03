@@ -7,6 +7,7 @@ export type GoogleRatingFields = {
   google_review_count?: number | null;
   google_maps_url?: string | null;
   google_name?: string | null;
+  google_place_id?: string | null;
 };
 
 export function googleRatingToShow(listing: GoogleRatingFields): { rating: number; count: number; url: string; name: string } | null {
@@ -16,5 +17,10 @@ export function googleRatingToShow(listing: GoogleRatingFields): { rating: numbe
   // Seul un lien Google Maps est suivi : jamais une adresse venue d'ailleurs.
   const url = listing.google_maps_url ?? "";
   if (!/^https:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(url)) return null;
-  return { rating, count, url, name: listing.google_name ?? "" };
+  // Avec l'identifiant du lieu, le lien ouvre directement les avis ; sinon la fiche Google générale.
+  const placeId = listing.google_place_id ?? "";
+  const reviewsUrl = /^[A-Za-z0-9_-]{10,}$/.test(placeId)
+    ? `https://search.google.com/local/reviews?placeid=${encodeURIComponent(placeId)}`
+    : url;
+  return { rating, count, url: reviewsUrl, name: listing.google_name ?? "" };
 }

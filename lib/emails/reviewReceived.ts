@@ -72,7 +72,7 @@ export async function sendReviewReceivedEmail({
 
   // Blocs HTML construits ici : le commentaire est saisi par le voyageur,
   // donc échappé. Prénoms et titre sont échappés par resolveEmailText.
-  const ratingHtml = `<span style="color:#222222;font-size:20px;letter-spacing:2px;">${stars}</span> <span style="color:#717171;font-size:14px;">${rating}/5</span>`;
+  const ratingHtml = `<span style="color:#fbbc04;font-size:20px;letter-spacing:2px;">${stars}</span> <span style="color:#717171;font-size:14px;">${rating}/5</span>`;
   const commentHtml = comment
     ? lang === "en"
       ? `<em>"${escapeHtml(comment)}"</em>`
