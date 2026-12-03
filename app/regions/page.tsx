@@ -50,7 +50,7 @@ const WRAP = "mx-auto w-full max-w-[1280px] px-[clamp(20px,4vw,48px)]";
 
 const TEXTS = {
   fr: {
-    home: "Accueil",
+    home: "Location de chalet au Québec",
     regions: "Régions",
     h1: "Location de chalet au Québec, région par région",
     tiles: ["chalets au Québec", "régions", "prix de départ le plus bas", "de frais de service"],
@@ -64,7 +64,7 @@ const TEXTS = {
     cabin: (n: number) => (n === 1 ? "chalet" : "chalets"),
   },
   en: {
-    home: "Home",
+    home: "Cabin rentals in Quebec",
     regions: "Regions",
     h1: "Cabin rentals in Quebec, region by region",
     tiles: ["cabins in Quebec", "regions", "lowest starting price", "in service fees"],
