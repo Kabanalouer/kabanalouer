@@ -38,7 +38,7 @@ test("ville destination : indexée avec 8 fiches et 3 exploitants dans la ville 
 test("secteurs par MRC et formats", () => {
   assert.equal(sectorOfCity("laurentides", "Mont-Tremblant")?.slug, "secteur-tremblant");
   assert.equal(sectorOfCity("laurentides", "Wentworth-Nord")?.slug, "pays-d-en-haut");
-  assert.equal(sectorOfCity("quebec", "Québec")?.slug, "capitale-nationale");
+  assert.equal(sectorOfCity("capitale-nationale", "Québec")?.slug, "capitale-nationale");
   assert.equal(sectorOfCity("charlevoix", "Baie-Saint-Paul"), undefined);
   assert.equal(formatDrive(105), "1 h 45");
   assert.equal(formatDrive(120), "2 h");

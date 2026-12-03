@@ -3,6 +3,9 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
+// Pages thème/combo dont l'URL est /chalets/<thème>/<région>[/<ville>] (voir lib/comboLandings.ts, lib/amenityLandings.ts)
+const THEME_SLUGS = "avec-spa|avec-sauna|bord-de-l-eau|table-de-billard|borne-de-recharge|teletravail|chiens-acceptes|accessible-mobilite-reduite|pas-cher";
+
 const securityHeaders = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -92,8 +95,15 @@ const nextConfig: NextConfig = {
       // /en/chalets/:path* : traduit par app/[locale]/chalets/[...segments]/page.tsx (lib/legacyEnRedirect.ts), en une seule redirection
       // Adresses anglaises sans le préfixe /en (Google les a trouvées) : 308 vers /en/cabins/…
       { source: "/cabins/:path*",        destination: "/en/cabins/:path*", permanent: true },
-      // Renommage région Capitale-Nationale → Québec (2026-09-17), voir lib/regions.ts
-      { source: "/chalets/capitale-nationale",    destination: "/chalets/quebec",              permanent: true },
+      // Renommage région « quebec » → « capitale-nationale » (2026-12-03, SEO : /chalets/quebec
+      // concurrençait l'accueil), voir lib/regions.ts. Chaque ancienne URL va DIRECTEMENT à sa
+      // nouvelle adresse (une seule redirection) : les pages thème/combo vivent à
+      // /chalets/<thème>/<région>[/<ville>], on y va sans passer par /chalets/capitale-nationale/<thème>.
+      { source: "/chalets/quebec/:theme(" + THEME_SLUGS + ")/:path*", destination: "/chalets/:theme/capitale-nationale/:path*", permanent: true },
+      { source: "/chalets/quebec/:city/:theme(" + THEME_SLUGS + ")", destination: "/chalets/:theme/capitale-nationale/:city", permanent: true },
+      { source: "/chalets/:theme(" + THEME_SLUGS + ")/quebec/:path*", destination: "/chalets/:theme/capitale-nationale/:path*", permanent: true },
+      { source: "/chalets/quebec",                destination: "/chalets/capitale-nationale",  permanent: true },
+      { source: "/chalets/quebec/:path*",         destination: "/chalets/capitale-nationale/:path*", permanent: true },
       { source: "/en/cabins/capitale-nationale",  destination: "/en/cabins/quebec-city-region", permanent: true },
       { source: "/en/devenir-hote",      destination: "/en/become-a-host", permanent: true },
       { source: "/en/a-propos",          destination: "/en/about",         permanent: true },

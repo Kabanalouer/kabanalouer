@@ -11,7 +11,7 @@ export const BIG_CARD_MIN = 8; // au moins 8 fiches : grande carte avec photo ; 
 export type GroupKey = "montreal" | "quebec" | "loin";
 export const GROUPS: { key: GroupKey; slugs: string[] }[] = [
   { key: "montreal", slugs: ["laurentides", "lanaudiere", "cantons-de-lest", "outaouais", "monteregie"] },
-  { key: "quebec", slugs: ["quebec", "charlevoix", "mauricie", "chaudiere-appalaches", "centre-du-quebec"] },
+  { key: "quebec", slugs: ["capitale-nationale", "charlevoix", "mauricie", "chaudiere-appalaches", "centre-du-quebec"] },
   { key: "loin", slugs: ["gaspesie", "saguenay-lac-saint-jean", "bas-saint-laurent", "cote-nord", "abitibi-temiscamingue"] },
 ];
 

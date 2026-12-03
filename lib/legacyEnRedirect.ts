@@ -9,8 +9,8 @@ export function legacyEnChaletsTarget(segments: string[]): string {
   const base = "/en/cabins";
   const enc = (parts: string[]) => parts.map(encodeURIComponent).join("/");
   const themeOf = (s: string) => getComboThemeBySlug(s, false) ?? getComboThemeBySlug(s, true);
-  // « capitale-nationale » : ancien nom de la région Québec (voir lib/regions.ts)
-  const regionOf = (s: string) => getRegionBySlug(s === "capitale-nationale" ? "quebec" : s) ?? getRegionByEnSlug(s);
+  // « quebec » : ancien slug FR de la région (devenu « capitale-nationale », voir lib/regions.ts)
+  const regionOf = (s: string) => getRegionBySlug(s === "quebec" ? "capitale-nationale" : s) ?? getRegionByEnSlug(s);
   const city = (s: string) => expandSaintSlug(s) ?? s;
 
   const [first, ...rest] = segments;

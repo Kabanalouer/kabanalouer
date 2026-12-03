@@ -141,13 +141,17 @@ export function matchRegion(candidate: string | null): string | null {
   // Correspondance exacte d'abord : sinon « Centre-du-Québec » tombait dans « Québec (ville et région) ».
   const exact = REGIONS.find((r) => r.name.toLowerCase() === norm || r.dbValue.toLowerCase() === norm);
   if (exact) return exact.dbValue;
+  // « Québec » seul ou « Capitale-Nationale » : la région de Québec (son nom court est « Région de Québec »).
+  const quebecRegion = REGIONS.find((r) => r.slug === "capitale-nationale");
+  if (quebecRegion && /^(qu[ée]bec|capitale-nationale)$/.test(norm)) return quebecRegion.dbValue;
   // « Estrie » (ou « Estrie (Stanstead) ») est le nom courant des Cantons-de-l'Est.
   if (/^estrie\b/.test(norm)) return REGIONS.find((r) => r.name === "Cantons-de-l'Est")?.dbValue ?? null;
   // Sinon le nom de région le plus long contenu dans le texte (« Côte-Nord (Tadoussac) »).
   const found = [...REGIONS]
     .sort((a, b) => b.name.length - a.name.length)
     .find((r) => norm.includes(r.name.toLowerCase()));
-  return found ? found.dbValue : null;
+  if (found) return found.dbValue;
+  return quebecRegion && /\b(qu[ée]bec|capitale-nationale)\b/.test(norm) ? quebecRegion.dbValue : null;
 }
 
 // Région d'une annonce importée à partir de sa VILLE : le dernier élément du fil d'Ariane d'Airbnb est

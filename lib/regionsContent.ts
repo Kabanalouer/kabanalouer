@@ -757,7 +757,7 @@ const REGIONS_CONTENT: RegionContent[] = [
     ],
   },
   {
-    slug: "quebec",
+    slug: "capitale-nationale",
     region_fr: "la région de Québec",
     region_en: "the Québec City region",
     locative_en: "in the Québec City region",

@@ -29,8 +29,8 @@ const INTROS: Record<string, string> = {
   "mauricie/saint-mathieu-du-parc": c_saint_mathieu_du_parc,
   "mauricie/shawinigan": c_shawinigan,
   "gaspesie/gaspe": c_gaspe,
-  "quebec/beaupre": c_beaupre,
-  "quebec/saint-raymond": c_saint_raymond,
+  "capitale-nationale/beaupre": c_beaupre,
+  "capitale-nationale/saint-raymond": c_saint_raymond,
 };
 
 export const getCityIntro = (regionSlug: string, citySlug: string): string | undefined => INTROS[`${regionSlug}/${citySlug}`];

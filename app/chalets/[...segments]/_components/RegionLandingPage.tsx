@@ -187,7 +187,7 @@ async function body({ region, theme, locale, tr }: { region: RegionConfig; theme
                 </span>
               ))}
             </nav>
-            <h1 className="max-w-3xl text-[length:clamp(32px,5vw,56px)] font-extrabold leading-[1.04] tracking-[-0.045em]">{fr(`Location de chalet ${place}`)}</h1>
+            <h1 className="max-w-3xl text-[length:clamp(32px,5vw,56px)] font-extrabold leading-[1.04] tracking-[-0.045em]">{fr(`Location de chalet ${region.headingName ? `· ${region.headingName}` : place}`)}</h1>
             <div className="mt-8 w-full max-w-4xl"><SearchBar initialRegion={region.dbValue} /></div>
           </div>
         </section>

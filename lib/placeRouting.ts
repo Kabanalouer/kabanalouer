@@ -53,7 +53,7 @@ export async function buildRegionMetadata(region: RegionConfig, locale = "fr"): 
   const stats = computePlaceStats(rows, region, updatedAt);
   const drive = typicalDrive(region.slug, stats.byCity);
   const place = regionPlace(region);
-  const titleFr = fr(`Location de chalet ${place}${stats.count > 0 ? ` · ${stats.count} ${chalets(stats.count)}` : ""}`);
+  const titleFr = fr(`Location de chalet ${region.headingName ? `· ${region.headingName}` : place}${stats.count > 0 ? ` · ${stats.count} ${chalets(stats.count)}` : ""}`);
   const from = stats.prixMin !== null ? `, dès ${frInt(stats.prixMin)} $/nuit` : "";
   const descFr = fr(
     stats.count > 0

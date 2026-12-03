@@ -324,7 +324,7 @@ export default async function CityLanding({
               href={regionBasePath}
               className="px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/20 transition-colors"
             >
-              {isEn ? `All of ${displayRegionName} →` : `Toute la région ${regionConfig.name} →`}
+              {isEn ? `All of ${displayRegionName} →` : `Voir toute la région (${regionConfig.name}) →`}
             </Link>
           </div>
         </section>

@@ -223,7 +223,7 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
 
   // ── Variables de la FAQ ──
   const countIn = (slug: string) => national.byRegion.find((r) => regionName(r.region)?.slug === slug)?.count ?? 0;
-  const quebecCities = national.byCity.filter((c) => regionName(c.region)?.slug === "quebec").slice(0, 3).map((c) => c.city);
+  const quebecCities = national.byCity.filter((c) => regionName(c.region)?.slug === "capitale-nationale").slice(0, 3).map((c) => c.city);
   const siblingCities = (level === "city" ? scope.regionStats?.byCity.filter((c) => c.city !== city) : stats.byCity) ?? [];
   const dogsLink = stats.dogs > 0
     ? `[Voir les ${theme.labelPlural} qui acceptent les chiens](${searchHref}&dogs=1)`
@@ -327,7 +327,7 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
     prixP90: stats.priceP90 !== null ? frInt(stats.priceP90) : "—",
     nLaurentides: String(countIn("laurentides")),
     nLanaudiere: String(countIn("lanaudiere")),
-    nQuebec: String(countIn("quebec")),
+    nQuebec: String(countIn("capitale-nationale")),
     villesMontreal: isSpa || isDog || isSauna || isBillard ? joinFr(spaCitiesNearMontreal) : joinFr(citiesNearMontreal(scope)),
     nCharlevoix: String(countIn("charlevoix") || ""),
     nPrive: sp.prive > 0 ? String(sp.prive) : "",
@@ -359,16 +359,16 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
     sx.spa > 0 ? `${sx.spa} ${n1(sx.spa, "a", "ont")} aussi un spa` : "",
     sx.eau > 0 ? `${sx.eau} ${n1(sx.eau, "est", "sont")} au bord de l'eau` : "",
   ].filter(Boolean);
-  const quebecCount = countIn("quebec");
+  const quebecCount = countIn("capitale-nationale");
   const quebecPhrase =
     quebecCount === 0
       ? ""
       : quebecCount < 3
-        ? `L'offre est encore petite près de Québec : ${quebecCount} ${n1(quebecCount, "chalet", "chalets")} pour l'instant. [Voir les chalets avec spa de la région de Québec](/chalets/avec-spa/quebec)`
+        ? `L'offre est encore petite près de Québec : ${quebecCount} ${n1(quebecCount, "chalet", "chalets")} pour l'instant. [Voir les chalets avec spa de la région de Québec](/chalets/avec-spa/capitale-nationale)`
         : `La région de Québec compte ${quebecCount} chalets avec sauna${quebecCities.length > 0 ? `, surtout à ${joinFr(quebecCities)}` : ""}.`;
   // ── Billard : phrases calculées ──
   const bx = stats.billiard;
-  const quebecDb = getRegionBySlug("quebec")?.dbValue ?? "";
+  const quebecDb = getRegionBySlug("capitale-nationale")?.dbValue ?? "";
   const charlevoixCount = countIn("charlevoix");
   const billardQuebecPhrase =
     quebecCount === 0

@@ -22,7 +22,7 @@ export const SECTORS: Record<string, SectorDef[]> = {
     { slug: "matawinie", name: "Matawinie", nameEn: "Matawinie", mrcs: ["MRC Matawinie"] },
     { slug: "d-autray-montcalm", name: "D'Autray et Montcalm", nameEn: "D'Autray and Montcalm", mrcs: ["MRC D'Autray", "MRC Montcalm"] },
   ],
-  quebec: [
+  "capitale-nationale": [
     { slug: "portneuf", name: "Portneuf", nameEn: "Portneuf", mrcs: ["MRC Portneuf"] },
     { slug: "capitale-nationale", name: "Québec, île d'Orléans et Côte-de-Beaupré", nameEn: "Quebec City, Île d'Orléans and Côte-de-Beaupré", mrcs: ["MRC L'Île-d'Orléans", "MRC La Côte-de-Beaupré", "MRC La Jacques-Cartier"], extraCities: ["Québec"] },
   ],

@@ -7,6 +7,7 @@ export interface RegionConfig {
   locative: string;      // French locative phrase
   genitive: string;      // Complément « de » : « des Laurentides », « de Charlevoix », « du Nunavik »
   seoText: string[];     // 2–3 SEO paragraphs
+  headingName?: string;  // Titre/H1 de la page région quand il diffère du nom court (SEO)
   heroImage: string;     // Photo d'en-tête, hébergée dans /images/regions/<slug>.webp (choix du 2026-10-01)
 }
 
@@ -213,12 +214,13 @@ export const REGIONS: RegionConfig[] = [
     ],
   },
   {
-    // Slug/nom FR volontairement changés de "capitale-nationale" vers
-    // "quebec" (2026-09-17) — plus naturel pour le grand public que le nom
-    // administratif MAMH. dbValue INCHANGÉ (valeur brute déjà en base pour
+    // Slug FR « capitale-nationale » (2026-12-03) : /chalets/quebec concurrençait
+    // l'accueil sur « location chalet québec ». L'ancien slug « quebec »
+    // redirige en 308 (next.config.ts). dbValue INCHANGÉ (valeur brute déjà en base pour
     // les annonces existantes) — voir getRegionByDbValue().
-    slug: "quebec",
-    name: "Québec",
+    slug: "capitale-nationale",
+    name: "Région de Québec",
+    headingName: "Région de Québec (Capitale-Nationale)",
     slugEn: "quebec-city-region",
     nameEn: "Québec City Region",
     dbValue: "Québec (ville et région)",
