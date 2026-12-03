@@ -126,7 +126,7 @@ async function body({ region, theme, locale, tr }: { region: RegionConfig; theme
 
   // ── JSON-LD ──
   const crumbs = [
-    { name: "Accueil", href: lp("/") },
+    { name: "Location de chalet au Québec", href: lp("/") },
     { name: "Régions", href: lp("/regions") },
     { name: region.name, href: here },
   ];

@@ -161,7 +161,7 @@ async function body({ scope, filtre, locale, tr }: { scope: DealsScope; filtre?:
 
   // ── JSON-LD ──
   const crumbs = [
-    { name: "Accueil", href: lp("/") },
+    { name: "Location de chalet au Québec", href: lp("/") },
     { name: "Chalets", href: lp("/chalets") },
     { name: content.breadcrumbLabel, href: dealsPath(undefined, locale) },
     ...(region ? [{ name: region.name, href: here }] : []),

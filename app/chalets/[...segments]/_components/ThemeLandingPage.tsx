@@ -586,7 +586,7 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
 
   // ── JSON-LD ──
   const crumbs = [
-    { name: "Accueil", href: lp("/") },
+    { name: "Location de chalet au Québec", href: lp("/") },
     { name: "Chalets", href: lp("/chalets") },
     { name: theme.breadcrumbLabel, href: themePath({ theme }, locale) },
     ...(region ? [{ name: region.name, href: themePath({ theme, region }, locale) }] : []),
