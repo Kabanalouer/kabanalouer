@@ -87,7 +87,19 @@ export function nameScore(listing: MatchListing, placeName: string): number {
   // Chaque morceau seul (nom du chalet, nom de l'entreprise), puis tous les morceaux ensemble (Google nomme parfois le lieu
   // « Chalets Avantage Le Jardin » : l'entreprise et le chalet dans un même nom).
   const together = tokens(candidates.join(" "));
-  return candidates.reduce((best, c) => Math.max(best, jaccard(tokens(c), placeTokens)), jaccard(together, placeTokens));
+  const direct = candidates.reduce((best, c) => Math.max(best, jaccard(tokens(c), placeTokens)), jaccard(together, placeTokens));
+
+  // Google ajoute parfois la traduction, le numéro CITQ et la ville au nom (« Chalet Cachette Sérendipité/Serendipity Hideaway
+  // Citq#317567 Chertsey,QC ») : on compare aussi chaque partie du nom, sans ce bruit. Le meilleur score gagne, donc un nom
+  // qui passait déjà ne peut pas être refusé par ce calcul.
+  if (!/[/|–—]| - |citq/i.test(placeName)) return direct;
+  const cityTokens = tokens(listing.city ?? "");
+  const clean = (words: Set<string>) => new Set([...words].filter((w) => !/^\d+$/.test(w) && w !== "citq" && w !== "qc" && !cityTokens.has(w)));
+  const placeParts = placeName.split(/[/|–—]| - /).map((p) => clean(tokens(p)));
+  const cleanedCandidates = [...candidates.map((c) => clean(tokens(c))), clean(together)];
+  let best = direct;
+  for (const part of placeParts) for (const c of cleanedCandidates) best = Math.max(best, jaccard(c, part));
+  return best;
 }
 
 function cityKey(input: string): string {

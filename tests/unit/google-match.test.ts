@@ -20,6 +20,18 @@ test("liaison : le nom de l'entreprise après le tiret suffit", () => {
   assert.equal(r.status, "linked");
 });
 
+test("liaison : nom Google bilingue avec numéro CITQ et ville (Cachette Sérendipité)", () => {
+  const cachette = place({
+    placeId: "ChIJcachette00", name: "Chalet Cachette Sérendipité/Serendipity Hideaway Citq#317567 Chertsey,QC",
+    address: "1755 Chem. du Lac David E, Chertsey, QC J0K 3K0", rating: 5, reviewCount: 35, types: ["lodging", "hotel", "point_of_interest"], latitude: 46.0829, longitude: -73.946,
+  });
+  const listing = { title: "Cachette Sérendipité | Lac, ski, patin et raquette", city: "Chertsey", site_name: "Chalet Cachette Sérendipité", latitude: 46.082877, longitude: -73.9460269 };
+  assert.equal(pickMatch(listing, [cachette]).status, "linked");
+  // Le nettoyage ne doit pas faire passer un autre chalet de la même ville.
+  const autre = place({ placeId: "ChIJautre00000", name: "Chalet Lac Bleu/Blue Lake Cottage Citq#111111 Chertsey,QC", address: "10 Rue X, Chertsey, QC", reviewCount: 40 });
+  assert.equal(pickMatch(listing, [autre]).status, "none");
+});
+
 test("liaison : une station de ski n'est jamais acceptée", () => {
   const tremblant = place({ placeId: "ChIJstation000", name: "Tremblant", address: "1000 Chem. des Voyageurs, Mont-Tremblant, QC", types: ["ski_resort", "tourist_attraction"], reviewCount: 9895 });
   assert.equal(pickMatch({ title: "Retraite de luxe à Tremblant | Piscine privée", city: "Mont-Tremblant" }, [tremblant]).status, "none");
