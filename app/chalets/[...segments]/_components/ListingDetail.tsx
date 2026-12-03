@@ -37,6 +37,7 @@ import ViewTracker from "@/components/chalets/ViewTracker";
 import AuthCodeWelcomeTrigger from "@/components/AuthCodeWelcomeTrigger";
 import { getTranslations } from "next-intl/server";
 import GoogleRating from "@/components/chalets/GoogleRating";
+import { googleRatingToShow } from "@/lib/googleRating";
 import type { AmenityValue } from "@/lib/amenities-catalog";
 import { buildListingJsonLd, buildListingFaqJsonLd } from "@/lib/listing-schema";
 import { formatDecimal } from "@/lib/formatNumber";
@@ -442,7 +443,6 @@ export default async function ListingDetail({ listing, user, searchParams, local
             <p className="text-base text-charcoal-500">
               {subtitleParts.join(" · ")}
             </p>
-            <GoogleRating listing={listing} locale={locale} />
           </div>
           <div className="hidden md:flex shrink-0 mt-1 items-center gap-2">
             <ShareButton />
@@ -529,7 +529,7 @@ export default async function ListingDetail({ listing, user, searchParams, local
 
             {/* Reviews — encadré gris pâle, comme les points forts. Masqué (pas de section vide)
                 tant que la fiche n'a aucun avis. */}
-            {reviews.length > 0 && (
+            {(reviews.length > 0 || googleRatingToShow(listing)) && (
             <section className="bg-charcoal-50 rounded-2xl p-6 sm:p-8">
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 mb-6">
                 <h2 className="text-heading-2 font-semibold text-charcoal-800">{t("reviewsTitle")}</h2>
@@ -552,6 +552,11 @@ export default async function ListingDetail({ listing, user, searchParams, local
                 )}
               </div>
 
+              {/* Note Google : note et nombre d'avis seulement, jamais le texte des avis */}
+              <div className={reviews.length > 0 ? "mb-6" : ""}>
+                <GoogleRating listing={listing} locale={locale} />
+              </div>
+
               {/* AI summary */}
               {aiSummary && (
                 <div className="bg-ai-light rounded-2xl p-4 mb-6">
@@ -565,7 +570,9 @@ export default async function ListingDetail({ listing, user, searchParams, local
                 </div>
               )}
 
-              <ReviewsList reviews={reviews as unknown as Parameters<typeof ReviewsList>[0]["reviews"]} />
+              {reviews.length > 0 && (
+                <ReviewsList reviews={reviews as unknown as Parameters<typeof ReviewsList>[0]["reviews"]} />
+              )}
             </section>
             )}
 

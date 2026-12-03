@@ -863,6 +863,7 @@
     "ownerPreviewBanner": "Preview – not published",
     "googleRatingAria": "Google rating: {rating} out of 5, based on {count, number} reviews. Opens in a new tab.",
     "googleReviewsCount": "{count, number} reviews",
+    "googleViewOnGoogle": "See reviews on Google",
     "ownerPreviewBack": "Back to my listings",
     "ownerPreviewActivate": "Activate my listings",
     "ownerPreviewCardTitle": "Preview of your listing",
