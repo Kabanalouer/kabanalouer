@@ -146,7 +146,8 @@ export async function removedOwnerEmails(admin: AdminClient): Promise<Set<string
 }
 
 export async function listInvitationCandidates(admin: AdminClient, kind: InvitationKind, testMode = false): Promise<InvitationCandidate[]> {
-  const removed = testMode ? new Set<string>() : await removedOwnerEmails(admin);
+  // Fiche retirée par son proprio, ou adresse arrêtée par un admin (« Retirer » d'Admin → Brouillons) : jamais d'envoi.
+  const removed = testMode ? new Set<string>() : new Set<string>([...(await removedOwnerEmails(admin)), ...(await stoppedContactEmails(admin))]);
   const rows = (await unclaimedPublished(admin, testMode)).filter((r) => !removed.has(r.claim_email.trim().toLowerCase()));
 
   if (kind === "invite") {
