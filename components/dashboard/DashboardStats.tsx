@@ -112,6 +112,22 @@ export default function DashboardStats({ listings = [] }: { listings?: { id: str
 
   return (
     <div className="mb-10">
+      {/* Listing filter — only shown when 2+ listings */}
+      {listings.length >= 2 && (
+        <div className="mb-4">
+          <select
+            value={selectedListingId}
+            onChange={(e) => setSelectedListingId(e.target.value)}
+            className="max-w-full truncate text-sm px-4 py-1.5 rounded-full font-medium border bg-white text-charcoal-600 border-[#ebebeb] hover:border-charcoal-300 transition-colors appearance-none pr-8 cursor-pointer"
+            style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239ca3af' stroke-width='1.75'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E")`, backgroundRepeat: "no-repeat", backgroundPosition: "right 0.6rem center", backgroundSize: "1rem" }}
+          >
+            <option value="">{t("allListings")}</option>
+            {listings.map((l) => (
+              <option key={l.id} value={l.id}>{l.title}</option>
+            ))}
+          </select>
+        </div>
+      )}
       {/* En ligne depuis N jours · note Google */}
       {stats && (stats.onlineDays !== null || stats.google) && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -130,22 +146,6 @@ export default function DashboardStats({ listings = [] }: { listings?: { id: str
         </div>
       )}
 
-      {/* Listing filter — only shown when 2+ listings */}
-      {listings.length >= 2 && (
-        <div className="mb-4">
-          <select
-            value={selectedListingId}
-            onChange={(e) => setSelectedListingId(e.target.value)}
-            className="max-w-full truncate text-sm px-4 py-1.5 rounded-full font-medium border bg-white text-charcoal-600 border-[#ebebeb] hover:border-charcoal-300 transition-colors appearance-none pr-8 cursor-pointer"
-            style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239ca3af' stroke-width='1.75'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E")`, backgroundRepeat: "no-repeat", backgroundPosition: "right 0.6rem center", backgroundSize: "1rem" }}
-          >
-            <option value="">{t("allListings")}</option>
-            {listings.map((l) => (
-              <option key={l.id} value={l.id}>{l.title}</option>
-            ))}
-          </select>
-        </div>
-      )}
       {/* Period filter */}
       <div className="flex items-center gap-2 mb-5 flex-wrap">
         {PERIODS.map((opt) => (
