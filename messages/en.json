@@ -889,6 +889,7 @@
     "reviewsTypeExchange": "Exchange",
     "reviewsTypeStay": "Stay",
     "reviewsTotal": "{count, plural, one {# review} other {# reviews}}",
+    "reviewsOnKabanalouer": "{count, plural, one {# review on Kabanalouer} other {# reviews on Kabanalouer}}",
     "practicalInfo": "Practical information",
     "checkinFrom": "Check-in: from {time}",
     "checkoutBefore": "Check-out: before {time}",

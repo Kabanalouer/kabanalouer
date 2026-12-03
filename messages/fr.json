@@ -889,6 +889,7 @@
     "reviewsTypeExchange": "Échange",
     "reviewsTypeStay": "Séjour",
     "reviewsTotal": "{count, plural, one {# avis} other {# avis}}",
+    "reviewsOnKabanalouer": "{count, plural, one {# avis sur Kabanalouer} other {# avis sur Kabanalouer}}",
     "practicalInfo": "Informations pratiques",
     "checkinFrom": "Arrivée : à partir de {time}",
     "checkoutBefore": "Départ : avant {time}",

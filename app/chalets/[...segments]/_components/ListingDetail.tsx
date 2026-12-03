@@ -546,15 +546,14 @@ export default async function ListingDetail({ listing, user, searchParams, local
                           </svg>
                         ))}
                       </div>
-                      <p className="text-sm text-charcoal-400 mt-1">{t("reviewsTotal", { count: reviews.length })}</p>
+                      <p className="text-sm text-charcoal-400 mt-1">
+                        {googleRatingToShow(listing)
+                          ? t("reviewsOnKabanalouer", { count: reviews.length })
+                          : t("reviewsTotal", { count: reviews.length })}
+                      </p>
                     </div>
                   </div>
                 )}
-              </div>
-
-              {/* Note Google : note et nombre d'avis seulement, jamais le texte des avis */}
-              <div className={reviews.length > 0 ? "mb-6" : ""}>
-                <GoogleRating listing={listing} locale={locale} />
               </div>
 
               {/* AI summary */}
@@ -572,6 +571,14 @@ export default async function ListingDetail({ listing, user, searchParams, local
 
               {reviews.length > 0 && (
                 <ReviewsList reviews={reviews as unknown as Parameters<typeof ReviewsList>[0]["reviews"]} />
+              )}
+
+              {/* Note Google : note et nombre d'avis seulement, jamais le texte des avis. Séparée des avis Kabanalouer par un trait. */}
+              {googleRatingToShow(listing) && (
+                <>
+                  {reviews.length > 0 && <hr className="my-8 border-0 border-t border-charcoal-200" />}
+                  <GoogleRating listing={listing} locale={locale} />
+                </>
               )}
             </section>
             )}
