@@ -19,7 +19,7 @@ test("carte : ni avis Kabanalouer ni note Google fiable, aucune note (« Nouveau
   assert.equal(pickCardRating(null, { ...google, google_review_count: 2 }), null);
 });
 
-test("carte : coup de cœur à 4,8 et plus avec au moins 10 avis", () => {
+test("carte : insigne « Très bien noté » à 4,8 et plus avec au moins 10 avis", () => {
   assert.equal(isTopRated({ value: 4.8, count: 10 }), true);
   assert.equal(isTopRated({ value: 4.7, count: 500 }), false);
   assert.equal(isTopRated({ value: 5, count: 9 }), false);
