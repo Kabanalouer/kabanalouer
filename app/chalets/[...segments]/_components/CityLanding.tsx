@@ -157,7 +157,7 @@ export default async function CityLanding({
 
   // JSON-LD
   const crumbs = [
-    { "@type": "ListItem", position: 1, name: isEn ? "Home" : "Accueil", item: isEn ? `${SITE_URL}/en` : `${SITE_URL}/` },
+    { "@type": "ListItem", position: 1, name: isEn ? "Cabin rentals in Quebec" : "Location de chalet au Québec", item: isEn ? `${SITE_URL}/en` : `${SITE_URL}/` },
     { "@type": "ListItem", position: 2, name: isEn ? "Cabins" : "Chalets", item: `${SITE_URL}${localePath("/chalets", locale)}` },
     { "@type": "ListItem", position: 3, name: displayRegionName, item: `${SITE_URL}${regionBasePath}` },
     { "@type": "ListItem", position: 4, name: cityName, item: `${SITE_URL}${cityBasePath}` },

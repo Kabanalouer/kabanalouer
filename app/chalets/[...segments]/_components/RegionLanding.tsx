@@ -122,7 +122,7 @@ export default async function RegionLanding({ regionConfig }: { regionConfig: Re
       {
         "@type": "ListItem",
         position: 1,
-        name: isEn ? "Home" : "Accueil",
+        name: isEn ? "Cabin rentals in Quebec" : "Location de chalet au Québec",
         item: isEn ? `${SITE_URL}/en` : `${SITE_URL}/`,
       },
       {
@@ -215,7 +215,7 @@ export default async function RegionLanding({ regionConfig }: { regionConfig: Re
         <div className="relative z-10 flex flex-col items-center justify-center h-full text-white text-center px-4">
           <nav className="text-sm text-white/80 mb-4 flex items-center gap-1.5" aria-label={isEn ? "Breadcrumb" : "Fil d’Ariane"}>
             <Link href={localePath("/", locale)} className="inline-block py-2 -my-2 hover:text-white transition-colors">
-              {isEn ? "Home" : "Accueil"}
+              {isEn ? "Cabin rentals in Quebec" : "Location de chalet au Québec"}
             </Link>
             <span>›</span>
             <Link href={localePath("/chalets", locale)} className="inline-block py-2 -my-2 hover:text-white transition-colors">

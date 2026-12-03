@@ -220,7 +220,7 @@ export default async function DealsLanding({ filter }: { filter?: string }) {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: isEn ? "Home" : "Accueil", item: `${SITE_URL}${isEn ? "/en" : "/"}` },
+      { "@type": "ListItem", position: 1, name: isEn ? "Cabin rentals in Quebec" : "Location de chalet au Québec", item: `${SITE_URL}${isEn ? "/en" : "/"}` },
       { "@type": "ListItem", position: 2, name: isEn ? "Cabins" : "Chalets", item: `${SITE_URL}${localePath("/chalets", locale)}` },
       { "@type": "ListItem", position: 3, name: isEn ? "Cabin deals" : "Chalets pas chers", item: `${SITE_URL}${pagePath}` },
     ],

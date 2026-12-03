@@ -267,7 +267,7 @@ export default async function ComboLanding({ theme, regionConfig, cityName }: { 
 
   // ── JSON-LD ──
   const crumbs = [
-    { name: isEn ? "Home" : "Accueil", path: isEn ? "/en" : "/" },
+    { name: isEn ? "Cabin rentals in Quebec" : "Location de chalet au Québec", path: isEn ? "/en" : "/" },
     { name: isEn ? "Cabins" : "Chalets", path: isEn ? "/en/cabins" : "/chalets" },
     { name: regionName, path: regionPath },
     ...(cityName && cityPath ? [{ name: cityName, path: cityPath }] : []),
