@@ -874,7 +874,7 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
           <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {picked.map((r, i) => {
               const card = (
-                <ListingCard key={r.id} listing={toCardListing(r)} priority={i < 4} boldCapacity={isBillard} themeBadge={(() => { const b = badgeOf(theme.slug, r); return b ? fr(b) : undefined; })()} />
+                <ListingCard key={r.id} listing={toCardListing(r)} boldCapacity={isBillard} themeBadge={(() => { const b = badgeOf(theme.slug, r); return b ? fr(b) : undefined; })()} />
               );
               if (isAcc) {
                 return r.kerouel ? (

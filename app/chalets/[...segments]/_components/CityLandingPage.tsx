@@ -249,7 +249,7 @@ async function body({ region, cityName, theme, locale, tr }: { region: RegionCon
           <section className={`${WRAP} mt-8`} aria-label={fr("Chalets")}>
             <h2 className="text-[length:clamp(24px,2.8vw,34px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">{fr(`À ${cityName}${active ? ` : ${THEME_SUFFIX[active.key]}` : ""}`)}</h2>
             <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {cityGrid.map((r, i) => <ListingCard key={r.id} listing={toCardListing(r, en)} priority={i < 4} />)}
+              {cityGrid.map((r) => <ListingCard key={r.id} listing={toCardListing(r, en)} />)}
             </div>
             {cityList.length > cityGrid.length && (
               <div className="mt-8 text-center">

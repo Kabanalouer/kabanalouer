@@ -245,7 +245,7 @@ async function body({ region, theme, locale, tr }: { region: RegionConfig; theme
               {fr(`${filtered.length} ${chalets(filtered.length)}${active ? ` ${THEME_SUFFIX[active.key]}` : ""} ${place}`)}
             </h2>
             <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {picked.map((r, i) => <ListingCard key={r.id} listing={toCardListing(r, en)} priority={i < 4} />)}
+              {picked.map((r) => <ListingCard key={r.id} listing={toCardListing(r, en)} />)}
             </div>
             <div className="mt-10 flex flex-col items-center gap-4 text-center">
               <p className="text-sm text-[var(--fg-3)]">{fr(`${picked.length} sur ${filtered.length} ${chalets(filtered.length)}`)}</p>
