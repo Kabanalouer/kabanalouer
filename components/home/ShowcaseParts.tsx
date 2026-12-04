@@ -99,7 +99,7 @@ export function GridCard({ listing, locale, userId }: { listing: ShowcaseListing
   return (
     <Link href={d.href} title={listing.title} className="group block min-w-0">
       <div className="relative aspect-[4/5] rounded-[var(--radius-lg)] overflow-hidden bg-charcoal-100">
-        <Image src={d.photo} alt={listing.title} fill loading="lazy" sizes="(max-width:1024px) 50vw, 25vw" className={`object-cover ${PHOTO_ZOOM}`} />
+        <Image src={d.photo} alt={listing.title} fill loading="lazy" quality={60} sizes="(max-width:1024px) 50vw, 25vw" className={`object-cover ${PHOTO_ZOOM}`} />
         <PromoBadge listing={listing} locale={locale} />
         <TopRatedPill listingId={listing.id} belowPromo={promoVisible(listing)} />
         <Heart listing={listing} userId={userId} />
@@ -154,7 +154,7 @@ export function SmallCard({ listing, locale, userId }: { listing: ShowcaseListin
   return (
     <Link href={d.href} title={listing.title} className="group block min-w-0">
       <div className="relative aspect-[4/3] rounded-[var(--radius-lg)] overflow-hidden bg-charcoal-100">
-        <Image src={d.photo} alt={listing.title} fill loading="lazy" sizes="(max-width:640px) 78vw, (max-width:1024px) 45vw, 25vw" className={`object-cover ${PHOTO_ZOOM}`} />
+        <Image src={d.photo} alt={listing.title} fill loading="lazy" quality={60} sizes="(max-width:640px) 78vw, (max-width:1024px) 45vw, 25vw" className={`object-cover ${PHOTO_ZOOM}`} />
         <PromoBadge listing={listing} locale={locale} />
         {/* Petite carte : avec une promo, la promo reste seule (pas de pile d'étiquettes) */}
         {!promoVisible(listing) && <TopRatedPill listingId={listing.id} />}
@@ -183,7 +183,7 @@ export function RowCard({ listing, locale, userId }: { listing: ShowcaseListing;
       className="group grid grid-cols-[96px_minmax(0,1fr)] sm:grid-cols-[180px_minmax(0,1fr)_auto] items-center gap-x-4 sm:gap-x-5 gap-y-1 rounded-[var(--radius-lg)] bg-white p-3 transition-shadow duration-200 hover:shadow-md"
     >
       <div className="relative aspect-[4/3] row-span-2 sm:row-span-1 overflow-hidden rounded-lg bg-charcoal-100">
-        <Image src={d.photo} alt={listing.title} fill loading="lazy" sizes="(max-width:640px) 96px, 180px" className="object-cover" />
+        <Image src={d.photo} alt={listing.title} fill loading="lazy" quality={60} sizes="(max-width:640px) 96px, 180px" className="object-cover" />
         {/* Badge et cœur seulement dès 640 px : trop à l'étroit sur la vignette de 96 px */}
         <div className="hidden sm:block">
           <PromoBadge listing={listing} locale={locale} />
