@@ -12,7 +12,7 @@ import { getAmenityLabels } from "@/lib/amenities-catalog";
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
 const AIRBNB_ACTOR = "tri_angle/airbnb-rooms-urls-scraper";
-const APIFY_TIMEOUT_MS = 60000;
+const APIFY_TIMEOUT_MS = 85000;
 
 export type ImportOutcome =
   | { ok: true; status: "created"; listingId: string; aiRewriteApplied: boolean }

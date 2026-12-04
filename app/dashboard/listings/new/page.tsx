@@ -12,8 +12,8 @@ export async function generateMetadata() {
 
 // Une Server Action hérite de la config de timeout de la route qui l'a
 // invoquée, pas de son propre fichier — même contrainte que
-// app/api/listings/import/route.ts (l'appel Apify seul peut prendre ~60s).
-export const maxDuration = 90;
+// app/api/listings/import/route.ts (l'appel Apify seul peut prendre ~85s).
+export const maxDuration = 120;
 
 export default async function NewListingPage({
   searchParams,

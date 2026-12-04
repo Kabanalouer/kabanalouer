@@ -336,7 +336,7 @@
       "apifyStartFailed": "Impossible de démarrer l'extraction (Apify a répondu {status}).",
       "apifyUnexpectedStartResponse": "Réponse inattendue d'Apify au démarrage de l'extraction.",
       "apifyRunFailed": "L'extraction a échoué (statut : {status}).",
-      "apifyTimeout": "L'extraction prend plus de temps que prévu (plus de 60 secondes). Réessayez dans quelques instants.",
+      "apifyTimeout": "L'extraction prend plus de temps que prévu (plus de 85 secondes). Réessayez dans quelques instants.",
       "apifyNoDataset": "Réponse inattendue d'Apify : aucune donnée à récupérer.",
       "apifyItemsFetchFailed": "Impossible de récupérer les données extraites."
     },

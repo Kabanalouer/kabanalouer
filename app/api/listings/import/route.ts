@@ -4,9 +4,9 @@ import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { importAirbnbListing } from "@/lib/listingImport";
 
-// L'attente Apify seule peut prendre jusqu'à ~60s (voir lib/apify.ts) — laisse
+// L'attente Apify seule peut prendre jusqu'à ~85s (voir lib/listingImport.ts) — laisse
 // de la marge pour l'appel IA et les écritures qui suivent.
-export const maxDuration = 90;
+export const maxDuration = 120;
 
 export async function POST(request: NextRequest) {
   const locale = getRequestLocale(request);
