@@ -4,6 +4,7 @@ import { getRegionPriceStats } from "@/lib/regionPriceStats";
 import RichText from "@/components/home/RichText";
 import RegionPriceCard from "@/components/home/RegionPriceCard";
 import HomeFaq from "@/components/home/HomeFaq";
+import QuebecInNumbers from "@/components/home/QuebecInNumbers";
 
 // Sections SEO de l'accueil (refonte du 2026-11-27, cible « location de chalet au Québec ») : texte de présentation à
 // gauche, tableau des prix par région à droite (données Kabanalouer calculées côté serveur, rendu dans le HTML), puis la
@@ -44,6 +45,8 @@ export default async function HomeSeoSection() {
           {showCard && <RegionPriceCard stats={stats} locale={locale} />}
         </div>
       </section>
+
+      <QuebecInNumbers locale={locale} />
 
       <HomeFaq locale={locale} />
     </>
