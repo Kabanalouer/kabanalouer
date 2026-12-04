@@ -232,7 +232,7 @@ async function body({ region, cityName, theme, locale, tr }: { region: RegionCon
             </dl>
           </div>
 
-          {chips.length > 0 && (
+          {chips.length > 0 && cityGrid.length === 0 && (
             <div className="-mx-[clamp(16px,4vw,56px)] mt-7 flex flex-nowrap items-center gap-2 overflow-x-auto px-[clamp(16px,4vw,56px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={fr("Types de chalets")}>
               <Link href={here} scroll={false} className={`${CHIP} ${active ? CHIP_IDLE : CHIP_ACTIVE}`} aria-current={active ? undefined : "true"}>{fr("Tous")}</Link>
               {chips.map((c) => (
@@ -248,6 +248,16 @@ async function body({ region, cityName, theme, locale, tr }: { region: RegionCon
         {cityGrid.length > 0 && (
           <section className={`${WRAP} mt-8`} aria-label={fr("Chalets")}>
             <h2 className="text-[length:clamp(24px,2.8vw,34px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">{fr(`À ${cityName}${active ? ` : ${THEME_SUFFIX[active.key]}` : ""}`)}</h2>
+            {chips.length > 0 && (
+              <div className="-mx-[clamp(16px,4vw,56px)] mt-5 flex flex-nowrap items-center gap-2 overflow-x-auto px-[clamp(16px,4vw,56px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={fr("Types de chalets")}>
+                <Link href={here} scroll={false} className={`${CHIP} ${active ? CHIP_IDLE : CHIP_ACTIVE}`} aria-current={active ? undefined : "true"}>{fr("Tous")}</Link>
+                {chips.map((c) => (
+                  <Link key={c.key} href={`${here}?theme=${c.slug}`} scroll={false} className={`${CHIP} ${active?.key === c.key ? CHIP_ACTIVE : CHIP_IDLE}`} aria-current={active?.key === c.key ? "true" : undefined}>
+                    {fr(`${c.label} · ${c.n}`)}
+                  </Link>
+                ))}
+              </div>
+            )}
             <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {cityGrid.map((r) => <ListingCard key={r.id} listing={toCardListing(r, en)} />)}
             </div>

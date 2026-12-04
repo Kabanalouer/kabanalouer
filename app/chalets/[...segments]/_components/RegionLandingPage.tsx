@@ -228,17 +228,6 @@ async function body({ region, theme, locale, tr }: { region: RegionConfig; theme
               ))}
             </dl>
           </div>
-
-          {chips.length > 0 && (
-            <div className="-mx-[clamp(16px,4vw,56px)] mt-7 flex flex-nowrap items-center gap-2 overflow-x-auto px-[clamp(16px,4vw,56px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={fr("Types de chalets")}>
-              <Link href={here} scroll={false} className={`${CHIP} ${active ? CHIP_IDLE : CHIP_ACTIVE}`} aria-current={active ? undefined : "true"}>{fr(`Tous · ${stats.count}`)}</Link>
-              {chips.map((c) => (
-                <Link key={c.key} href={`${here}?theme=${c.slug}`} scroll={false} className={`${CHIP} ${active?.key === c.key ? CHIP_ACTIVE : CHIP_IDLE}`} aria-current={active?.key === c.key ? "true" : undefined}>
-                  {fr(`${c.label} · ${c.n}`)}
-                </Link>
-              ))}
-            </div>
-          )}
         </header>
 
         {/* ── 3. Grille de 24 fiches ── */}
@@ -247,6 +236,16 @@ async function body({ region, theme, locale, tr }: { region: RegionConfig; theme
             <h2 className="text-[length:clamp(24px,2.8vw,34px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">
               {fr(`${filtered.length} ${chalets(filtered.length)}${active ? ` ${THEME_SUFFIX[active.key]}` : ""} ${place}`)}
             </h2>
+            {chips.length > 0 && (
+              <div className="-mx-[clamp(16px,4vw,56px)] mt-5 flex flex-nowrap items-center gap-2 overflow-x-auto px-[clamp(16px,4vw,56px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={fr("Types de chalets")}>
+                <Link href={here} scroll={false} className={`${CHIP} ${active ? CHIP_IDLE : CHIP_ACTIVE}`} aria-current={active ? undefined : "true"}>{fr(`Tous · ${stats.count}`)}</Link>
+                {chips.map((c) => (
+                  <Link key={c.key} href={`${here}?theme=${c.slug}`} scroll={false} className={`${CHIP} ${active?.key === c.key ? CHIP_ACTIVE : CHIP_IDLE}`} aria-current={active?.key === c.key ? "true" : undefined}>
+                    {fr(`${c.label} · ${c.n}`)}
+                  </Link>
+                ))}
+              </div>
+            )}
             <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {picked.map((r) => <ListingCard key={r.id} listing={toCardListing(r, en)} />)}
             </div>
