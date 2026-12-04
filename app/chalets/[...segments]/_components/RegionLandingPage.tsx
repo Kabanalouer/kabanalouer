@@ -194,7 +194,9 @@ async function body({ region, theme, locale, tr }: { region: RegionConfig; theme
 
         {/* ── 2. Intro « réponse directe » et chiffres clés ── */}
         <header className={`${WRAP} pt-10`}>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-end">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start">
+            <div>
+            <h2 className="mb-5 max-w-[30ch] text-balance text-[length:clamp(26px,3.2vw,40px)] font-extrabold leading-tight tracking-[-0.04em] text-[var(--fg-1)]">{fr(`Louer un chalet ${place}, directement avec le propriétaire`)}</h2>
             {stats.count > 0 ? (
               <p className="max-w-[62ch] text-[17px] leading-relaxed text-[var(--fg-2)]">
                 {fr("Kabanalouer compte ")}
@@ -216,6 +218,7 @@ async function body({ region, theme, locale, tr }: { region: RegionConfig; theme
             ) : (
               <p className="max-w-[62ch] text-[17px] leading-relaxed text-[var(--fg-2)]">{fr(`Aucun chalet n'est encore inscrit ${place}. Vous écrivez directement au propriétaire, sans frais de service, dans les autres régions.`)}</p>
             )}
+            </div>
             <dl className="grid grid-cols-2 gap-3">
               {tiles.map((t) => (
                 <div key={t.label} className="rounded-[var(--radius-lg)] bg-[var(--bg-surface-alt)] p-4">
