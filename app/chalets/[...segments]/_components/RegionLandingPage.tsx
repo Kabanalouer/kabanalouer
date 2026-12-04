@@ -157,7 +157,7 @@ async function body({ region, theme, locale, tr }: { region: RegionConfig; theme
 
   const tiles = [
     { value: String(stats.count), label: "chalets" },
-    stats.prixMin !== null ? { value: money(stats.prixMin, en), label: "dès, par nuit" } : { value: String(stats.nExploitants), label: "exploitants" },
+    stats.prixMin !== null ? { value: money(stats.prixMin, en), label: "prix le plus bas, par nuit" } : { value: String(stats.nExploitants), label: "exploitants" },
     { value: String(stats.byCity.length), label: stats.byCity.length === 1 ? "ville" : "villes" },
     drive ? { value: formatDrive(drive.minutes), label: `de ${drive.origin}, en voiture` } : null,
   ].filter((t): t is { value: string; label: string } => !!t);

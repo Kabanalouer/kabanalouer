@@ -176,7 +176,7 @@ async function body({ region, cityName, theme, locale, tr }: { region: RegionCon
 
   const tiles = [
     { value: String(sector.length), label: "chalets dans le secteur" },
-    prixMin !== null ? { value: money(prixMin, en), label: "dès, par nuit" } : null,
+    prixMin !== null ? { value: money(prixMin, en), label: "prix le plus bas, par nuit" } : null,
     origin ? { value: formatDrive(origin.minutes), label: `de ${origin.origin}, en voiture` } : null,
   ].filter((t): t is { value: string; label: string } => !!t);
 

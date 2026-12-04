@@ -37,7 +37,7 @@ export default async function QuebecInNumbers({ locale }: { locale: string }) {
     { value: num(rows.length), label: en ? "cabins listed" : "chalets en ligne" },
     { value: num(stats.length), label: en ? "regions with cabins" : "régions avec chalets" },
     { value: num(nOwners), label: en ? "owners to write to directly" : "propriétaires à qui écrire directement" },
-    priceMin !== null ? { value: money(priceMin), label: en ? "starting price per night" : "prix de départ, par nuit" } : null,
+    priceMin !== null ? { value: money(priceMin), label: en ? "lowest price, per night" : "prix le plus bas, par nuit" } : null,
   ].filter((t): t is { value: string; label: string } => !!t);
 
   const c = en
