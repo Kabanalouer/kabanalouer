@@ -73,13 +73,14 @@ export default function DashboardStats({ listings = [] }: { listings?: { id: str
 
   const formatResponseTime = useCallback((ms: number | null): string => {
     if (ms === null) return "—";
-    const h = ms / 3_600_000;
-    if (h < 1) return t("responseUnderHour");
-    if (h < 2) return t("responseUnder2h");
-    if (h < 4) return t("responseUnder4h");
-    if (h < 24) return t("responseUnderDay");
-    const d = Math.round(h / 24);
-    return d === 1 ? t("responseInDay", { days: d }) : t("responseInDays", { days: d });
+    const totalMin = Math.max(1, Math.round(ms / 60_000));
+    if (totalMin < 60) return t("responseMinutes", { m: totalMin });
+    const totalH = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    if (totalH < 24) return m === 0 ? t("responseHours", { h: totalH }) : t("responseHoursMinutes", { h: totalH, m });
+    const d = Math.floor(totalH / 24);
+    const h = totalH % 24;
+    return h === 0 ? t("responseDays", { d }) : t("responseDaysHours", { d, h });
   }, [t]);
 
   const fetchStats = useCallback(async (p: Period, listingId: string) => {
@@ -196,7 +197,6 @@ export default function DashboardStats({ listings = [] }: { listings?: { id: str
         <StatCard
           label={t("speed")}
           value={formatResponseTime(stats?.avgResponseMs ?? null)}
-          small
           sub={t("speedSub")}
           icon={<Icon d={ICONS.clock} />}
         />
