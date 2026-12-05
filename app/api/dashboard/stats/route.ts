@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { buildConversations, conversationStats, daysSince, montrealMidnight, periodWindow, type Period } from "@/lib/dashboardStats";
+import { buildConversations, conversationStats, daysSince, periodWindow, type Period } from "@/lib/dashboardStats";
 import { googleRatingToShow } from "@/lib/googleRating";
 
 // Chiffres du tableau de bord du proprio. Définitions uniques (lib/dashboardStats.ts) : un contact = un voyageur distinct, compté
@@ -65,11 +65,8 @@ export async function GET(request: Request) {
   const viewsPartial = period !== "all" && (trackedSince === null || (w.sinceDay !== null && trackedSince > w.sinceDay));
   const viewsPrev = w.prevSinceDay && w.sinceDay && trackedSince !== null && trackedSince <= w.prevSinceDay ? sumViews(w.prevSinceDay, w.sinceDay) : null;
 
-  // Conversion : demandes / consultations sur la part de la période réellement mesurée (jamais un total ancien contre des visites récentes)
-  const convStartDay = trackedSince === null ? null : w.sinceDay && w.sinceDay > trackedSince ? w.sinceDay : trackedSince;
-  const measuredViews = convStartDay ? sumViews(convStartDay) : 0;
-  const measuredContacts = convStartDay ? conversationStats(convs, montrealMidnight(convStartDay)).contacts : 0;
-  const conversion = measuredViews >= MIN_VIEWS_FOR_CONVERSION ? measuredContacts / measuredViews : null;
+  // Conversion : toujours les deux chiffres affichés (demandes ÷ consultations de la période), pour que le taux se vérifie à l'œil
+  const conversion = views >= MIN_VIEWS_FOR_CONVERSION ? current.contacts / views : null;
 
   // Avis Kabanalouer de la période
   let reviews: { rating: number }[] = [];

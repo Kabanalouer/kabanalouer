@@ -106,7 +106,7 @@
       "deltaUp": "+{count} vs previous period",
       "viewsSince": "Tracked since {date}",
       "trackingNote": "Tracking of views by period started on {date}. Before that date, only the all-time total is available.",
-      "conversionNeedMore": "Available after 10 tracked views",
+      "conversionNeedMore": "Available after 10 views",
       "contactsEmptyNew": "No requests yet. That's normal in the first days online.",
       "contactsEmpty": "No requests in this period.",
       "responseExcellent": "Excellent",

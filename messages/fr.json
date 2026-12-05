@@ -106,7 +106,7 @@
       "deltaUp": "+{count} vs période précédente",
       "viewsSince": "Mesurées depuis le {date}",
       "trackingNote": "Le suivi des consultations par période a commencé le {date}. Avant cette date, seul le total depuis le début est disponible.",
-      "conversionNeedMore": "Disponible dès 10 consultations mesurées",
+      "conversionNeedMore": "Disponible dès 10 consultations",
       "contactsEmptyNew": "Pas encore de demande. C'est normal les premiers jours en ligne.",
       "contactsEmpty": "Aucune demande sur cette période.",
       "responseExcellent": "Excellent",
