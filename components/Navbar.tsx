@@ -371,7 +371,7 @@ export default function Navbar() {
                   </div>
                   <div className="py-1">
                     <DropdownLink href={lp("/dashboard/profile")}>{t("myProfile")}</DropdownLink>
-                    <DropdownLink href={lp("/dashboard/invoices")}>{t("myInvoices")}</DropdownLink>
+                    {/* « Mes factures » retiré : pas de modèle payant tant que les boosts ne sont pas lancés. À remettre avec les boosts : <DropdownLink href={lp("/dashboard/invoices")}>{t("myInvoices")}</DropdownLink> */}
                     <DropdownLink href={lp("/dashboard/listings/new")}>{t("createListing")}</DropdownLink>
                     <button
                       type="button"
