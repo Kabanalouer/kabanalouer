@@ -599,7 +599,14 @@ async function renderThreeSegments([slug, city, chaletSlug]: [string, string, st
     supabase.auth.getUser(),
   ]);
 
-  if (!listing) notFound();
+  // Fiche supprimée ou dépubliée (404 signalés par Search Console) : on renvoie en 308
+  // vers la page ville si elle existe (au moins une annonce publiée), sinon vers la page région.
+  if (!listing) {
+    const base = isEn ? "/en/cabins" : "/chalets";
+    const regionSlug = isEn ? regionConfig.slugEn : regionConfig.slug;
+    const cityName = await resolveCityName(supabase, regionConfig, city);
+    permanentRedirect(cityName ? `${base}/${regionSlug}/${slugify(cityName)}` : `${base}/${regionSlug}`);
+  }
 
   // Valide que région/ville dans l'URL correspondent bien à l'annonce
   // trouvée — sinon redirige vers son chemin canonique actuel (annonce

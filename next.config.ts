@@ -105,6 +105,9 @@ const nextConfig: NextConfig = {
       { source: "/chalets/quebec",                destination: "/chalets/capitale-nationale",  permanent: true },
       { source: "/chalets/quebec/:path*",         destination: "/chalets/capitale-nationale/:path*", permanent: true },
       { source: "/en/cabins/capitale-nationale",  destination: "/en/cabins/quebec-city-region", permanent: true },
+      // URL fantômes /night et /month (texte de prix « /night », « /month » lu comme un lien par Google) : aucun lien réel, renvoyées à l'accueil
+      { source: "/night",               destination: "/",                 permanent: true },
+      { source: "/month",               destination: "/",                 permanent: true },
       { source: "/en/devenir-hote",      destination: "/en/become-a-host", permanent: true },
       { source: "/en/a-propos",          destination: "/en/about",         permanent: true },
       { source: "/en/comment-ca-marche", destination: "/en/how-it-works",  permanent: true },
