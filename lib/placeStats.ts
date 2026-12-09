@@ -2,7 +2,7 @@ import { CITIES, getCityGeo, type CityGeo } from "@/content/geo/cities";
 import { SECTORS, sectorOfCity, type SectorDef } from "@/content/geo/sectors";
 import { getRegionByDbValue, type RegionConfig } from "@/lib/regions";
 import { slugify } from "@/lib/slugify";
-import { teleMatches } from "@/lib/themeStats";
+import { GROUP_THEME_MIN_CAPACITY, teleMatches } from "@/lib/themeStats";
 import { hasPrice, median, type DealRow } from "@/lib/dealsStats";
 
 // Pages région et ville : calculs purs sur les fiches publiées (lib/dealsData.ts les lit avec leurs promos, cache 1 h).
@@ -22,7 +22,7 @@ export const MIN_THEME_CHIP = 5;
 export const GRID = 24;
 export const PER_OWNER = 2;
 
-export type ThemeKey = "spa" | "eau" | "chiens" | "sauna" | "billard" | "borne" | "tele" | "accessible" | "promo";
+export type ThemeKey = "spa" | "eau" | "chiens" | "sauna" | "billard" | "borne" | "tele" | "accessible" | "piscine" | "groupe" | "promo";
 
 // Thèmes : pastille, page thème (lien et recherche) et test sur une fiche
 export const PLACE_THEMES: { key: ThemeKey; slug: string; label: string; test: (r: DealRow) => boolean }[] = [
@@ -34,6 +34,8 @@ export const PLACE_THEMES: { key: ThemeKey; slug: string; label: string; test: (
   { key: "borne", slug: "borne-de-recharge", label: "Borne de recharge", test: (r) => r.ev },
   { key: "tele", slug: "teletravail", label: "Télétravail", test: (r) => teleMatches(r) },
   { key: "accessible", slug: "accessible-mobilite-reduite", label: "Mobilité réduite", test: (r) => r.acc },
+  { key: "piscine", slug: "avec-piscine", label: "Avec piscine", test: (r) => r.pool },
+  { key: "groupe", slug: "groupe-20-personnes", label: "Groupe 20+", test: (r) => r.capacity >= GROUP_THEME_MIN_CAPACITY },
   { key: "promo", slug: "pas-cher", label: "En promo", test: (r) => !!r.promo },
 ];
 

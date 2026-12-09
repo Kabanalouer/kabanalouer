@@ -45,13 +45,15 @@ export const THEME_SUFFIX: Record<ThemeKey, string> = {
   borne: "avec borne de recharge",
   tele: "pour le télétravail",
   accessible: "accessibles aux personnes à mobilité réduite",
+  piscine: "avec piscine",
+  groupe: "pour groupe de 20 personnes et plus",
   promo: "en promo",
 };
 
 export const themeBySlug = (slug: string | undefined) => PLACE_THEMES.find((t) => t.slug === slug);
 
 // Clé du thème dans lib/comboLandings.ts (pages thème × région)
-const COMBO_KEY: Partial<Record<ThemeKey, string>> = { spa: "spa", eau: "waterfront", chiens: "dogs", sauna: "sauna", billard: "pool-table", borne: "ev-charger", tele: "remote-work", accessible: "accessible" };
+const COMBO_KEY: Partial<Record<ThemeKey, string>> = { spa: "spa", eau: "waterfront", chiens: "dogs", sauna: "sauna", billard: "pool-table", borne: "ev-charger", tele: "remote-work", accessible: "accessible", piscine: "pool", groupe: "group-20" };
 
 // Lien vers la page thème × région, seulement si elle existe (jamais vers une page vide)
 export function themeRegionLink(index: ComboIndex, region: RegionConfig, key: ThemeKey, en: boolean): { href: string; hrefFr: string; count: number; label: string } | null {
