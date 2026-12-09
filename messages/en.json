@@ -1262,7 +1262,9 @@
       "waterfront": "Waterfront cabins",
       "poolTable": "Cabins with a pool table",
       "evCharger": "Cabins with an EV charger",
-      "remoteWork": "Cabins for remote work"
+      "remoteWork": "Cabins for remote work",
+      "pool": "Cabins with a pool",
+      "group20": "Cabins for groups of 20+"
     }
   },
   "ownerCta": {

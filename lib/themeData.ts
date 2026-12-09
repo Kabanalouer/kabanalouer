@@ -2,7 +2,7 @@ import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { normalizePhotos } from "@/lib/photo";
 import { kerouLevelOf } from "@/lib/accessibility";
-import { THEME_AMENITY_IDS, sortRows, teleMatches, type ThemeRow } from "@/lib/themeStats";
+import { GROUP_THEME_MIN_CAPACITY, THEME_AMENITY_IDS, sortRows, teleMatches, type ThemeRow } from "@/lib/themeStats";
 
 // Lecture des fiches d'un thème pour les pages thème (cache 24 h, comme demandé). Client service, côté serveur
 // seulement : le courriel au dossier (privé) sert uniquement à repérer un même exploitant, il n'est jamais renvoyé.
@@ -97,6 +97,9 @@ export function rowFromDb(raw: Raw): ThemeRow {
     billiardAccess: billiardAcces === "Privé" ? "prive" : billiardAcces === "Partagé" ? "partage" : null,
     games: entries.some((a) => a.id === "babyfoot" || a.id === "table-ping-pong" || a.id === "arcades"),
     pool: entries.some((a) => a.id === "piscine-interieure" || a.id === "piscine-exterieure"),
+    poolIndoor: entries.some((a) => a.id === "piscine-interieure"),
+    poolOutdoor: entries.some((a) => a.id === "piscine-exterieure"),
+    poolPrivate: entries.some((a) => (a.id === "piscine-interieure" || a.id === "piscine-exterieure") && a.details?.acces === "Privé"),
     dogMax: typeof raw.dogs_max === "number" ? raw.dogs_max : null,
     dogSize: raw.dogs_size_limit === "small" || raw.dogs_size_limit === "medium" || raw.dogs_size_limit === "all" ? raw.dogs_size_limit : null,
     dogFee: raw.dogs_fee_type === "free" || raw.dogs_fee_type === "per_night" || raw.dogs_fee_type === "per_stay" ? raw.dogs_fee_type : null,
@@ -108,6 +111,8 @@ export function rowMatchesTheme(r: ThemeRow, slug: string): boolean {
   if (slug === "chiens-acceptes") return r.dogs;
   if (slug === "teletravail") return teleMatches(r);
   if (slug === "accessible-mobilite-reduite") return r.acc;
+  if (slug === "avec-piscine") return r.pool;
+  if (slug === "groupe-20-personnes") return r.capacity >= GROUP_THEME_MIN_CAPACITY;
   const ids = THEME_AMENITY_IDS[slug] ?? [];
   return (ids.includes("bord-eau") && r.direct) || (ids.includes("acces-lac") && r.lake) || (ids.includes("spa") && r.spa) || (ids.includes("sauna") && r.sauna) || (ids.includes("table-billard") && r.billiard) || (ids.includes("borne-recharge-vr") && r.ev);
 }
@@ -134,4 +139,4 @@ async function fetchThemeRows(slug: string): Promise<{ rows: ThemeRow[]; updated
 }
 
 // Même données pour tous les visiteurs : mises en cache 24 h (l'argument `slug` fait partie de la clé).
-export const getThemeData = unstable_cache(fetchThemeRows, ["theme-data-v8"], { revalidate: 86400 });
+export const getThemeData = unstable_cache(fetchThemeRows, ["theme-data-v9"], { revalidate: 86400 });

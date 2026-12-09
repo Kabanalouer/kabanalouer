@@ -20,6 +20,8 @@ const AMENITY_TYPE_MESSAGE_KEY: Record<AmenityLandingKey, string> = {
   "pool-table": "poolTable",
   "ev-charger": "evCharger",
   "remote-work": "remoteWork",
+  pool: "pool",
+  "group-20": "group20",
 };
 
 function FooterLogo() {

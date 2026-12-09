@@ -20,12 +20,13 @@ export const MIN_LISTINGS_FOR_COMBO = 3;
 export type ComboThemeKey = AmenityLandingKey | "dogs" | "accessible";
 
 // Colonnes nécessaires pour décider si une fiche appartient à un type
-export const COMBO_MATCH_COLUMNS = "region, city, amenities, dogs_allowed, reduced_mobility";
+export const COMBO_MATCH_COLUMNS = "region, city, amenities, capacity, dogs_allowed, reduced_mobility";
 
 export type ComboMatchRow = {
   region?: unknown;
   city?: unknown;
   amenities?: unknown;
+  capacity?: unknown;
   dogs_allowed?: unknown;
   reduced_mobility?: unknown;
 };
@@ -68,11 +69,11 @@ export const COMBO_THEMES: ComboTheme[] = [
     nounEn: l.nounEn,
     parentPathFr: l.pathFr,
     parentPathEn: l.pathEn,
-    searchParams: { amenities: l.amenityIds[0] },
-    amenityIds: l.amenityIds,
+    searchParams: l.minCapacity !== undefined ? { capacity: String(l.minCapacity) } : { amenities: l.amenityIds[0] },
+    amenityIds: l.amenityIds.length > 0 ? l.amenityIds : undefined,
     accessQuestionFr: l.accessQuestionFr,
     accessQuestionEn: l.accessQuestionEn,
-    matches: (row) => listingMatchesLanding(row.amenities, l),
+    matches: (row) => listingMatchesLanding(row.amenities, l, row.capacity),
   })),
   {
     key: "dogs",
@@ -119,7 +120,7 @@ export function getComboTheme(key: ComboThemeKey): ComboTheme {
 // Slugs réservés : un lien personnalisé de fiche (3ᵉ segment) ne doit jamais
 // masquer une page ville × type (même position dans l'URL).
 // Thèmes (français) servis par le gabarit ThemeLandingPage : adresse « thème en premier » (/chalets/avec-spa/laurentides)
-export const THEME_FIRST_KEYS: ReadonlySet<string> = new Set(["waterfront", "spa", "dogs", "sauna", "pool-table", "ev-charger", "remote-work", "accessible"]);
+export const THEME_FIRST_KEYS: ReadonlySet<string> = new Set(["waterfront", "spa", "dogs", "sauna", "pool-table", "ev-charger", "remote-work", "accessible", "pool", "group-20"]);
 export const isThemeFirstKey = (key: string): boolean => THEME_FIRST_KEYS.has(key);
 
 export const RESERVED_COMBO_SLUGS = new Set(COMBO_THEMES.flatMap((t) => [t.slugFr, t.slugEn]));
@@ -188,7 +189,7 @@ async function computeComboIndex(): Promise<ComboIndex> {
 
 // Même délai que les liens du pied de page (lib/themeLinks.ts). La page
 // combinée elle-même recompte à partir de données fraîches avant de s'afficher.
-export const getComboIndex = unstable_cache(computeComboIndex, ["combo-index-v1"], { revalidate: 600 });
+export const getComboIndex = unstable_cache(computeComboIndex, ["combo-index-v2"], { revalidate: 600 });
 
 export type ComboLink = { theme: ComboTheme; region: RegionConfig; city: string | null; count: number };
 

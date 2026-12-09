@@ -75,10 +75,12 @@ export default async function AmenityLanding({ config }: { config: AmenityLandin
     const amenities = Array.isArray(l.amenities) ? (l.amenities as AmenityValue[]) : [];
     // Le premier équipement de la config l'emporte (bord de l'eau avant accès à un lac)
     const matched = config.amenityIds.map((id) => amenities.find((a) => a?.id === id)).find(Boolean);
-    if (!matched) continue;
-    const catalogEntry = getAmenityCatalogEntry(matched.id);
-    const summary = catalogEntry ? summarizeAmenityDetails(catalogEntry, matched.details, locale) : null;
-    const label = getAmenityLabel(matched.id, locale);
+    const byCapacity = config.minCapacity !== undefined;
+    if (byCapacity ? !((l.capacity as number | null) !== null && (l.capacity as number) >= config.minCapacity!) : !matched) continue;
+    const catalogEntry = matched ? getAmenityCatalogEntry(matched.id) : undefined;
+    const summary = catalogEntry && matched ? summarizeAmenityDetails(catalogEntry, matched.details, locale) : null;
+    const label = matched ? getAmenityLabel(matched.id, locale) : "";
+    const featureLine = byCapacity ? `${l.capacity} ${isEn ? "guests" : "personnes"}` : summary ? `${label} · ${summary}` : label;
     listings.push({
       id: l.id as string,
       title: (((isEn && l.title_en) ? l.title_en : l.title) as string | null) ?? "",
@@ -92,8 +94,8 @@ export default async function AmenityLanding({ config }: { config: AmenityLandin
       bedrooms: (l.bedrooms as number) ?? 1,
       photos: normalizePhotos(l.photos).map((p) => p.url),
       tags: getAmenityLabels(amenities, locale).slice(0, 3),
-      featureLine: summary ? `${label} · ${summary}` : label,
-      privateAccess: parseAccess(matched.details),
+      featureLine,
+      privateAccess: matched ? parseAccess(matched.details) : null,
       rank: (l.unclaimed_rank as number) ?? 0,
     });
   }
@@ -121,12 +123,13 @@ export default async function AmenityLanding({ config }: { config: AmenityLandin
 
   const pagePath = isEn ? config.pathEn : config.pathFr;
   const filterId = config.amenityIds[0];
-  const filterLabel = getAmenityLabel(filterId, locale);
+  const filterLabel = filterId ? getAmenityLabel(filterId, locale) : isEn ? `${config.minCapacity}+ guests` : `${config.minCapacity} personnes et plus`;
   const regionName = (dbValue: string) => (isEn ? getRegionByDbValue(dbValue)?.nameEn ?? dbValue : dbValue);
   const searchPath = (regionDbValue?: string) => {
     const params = new URLSearchParams();
     if (regionDbValue) params.set("region", regionDbValue);
-    params.set("amenities", filterId);
+    if (filterId) params.set("amenities", filterId);
+    else params.set("capacity", String(config.minCapacity));
     return localePath(`/chalets?${params.toString()}`, locale);
   };
   const regionList = regionCounts

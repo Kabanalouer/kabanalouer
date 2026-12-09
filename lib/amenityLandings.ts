@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { GROUP_THEME_MIN_CAPACITY } from "@/lib/themeStats";
 
 // Pages SEO/GEO thématiques basées sur un équipement de la fiche
 // (listings.amenities, tableau jsonb de { id, details } — voir
@@ -9,7 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // Noindex, hors sitemap et lien du pied de page masqué sous
 // MIN_CHALETS_FOR_INDEX (voir page.tsx, app/sitemap.ts, lib/themeLinks.ts).
 
-export type AmenityLandingKey = "spa" | "sauna" | "waterfront" | "pool-table" | "ev-charger" | "remote-work";
+export type AmenityLandingKey = "spa" | "sauna" | "waterfront" | "pool-table" | "ev-charger" | "remote-work" | "pool" | "group-20";
 
 type Tip = { title: string; body: string };
 
@@ -17,7 +18,11 @@ export interface AmenityLanding {
   key: AmenityLandingKey;
   // Un chalet apparaît sur la page s'il a AU MOINS UN de ces équipements.
   // Le premier sert au lien vers la recherche filtrée (/chalets?amenities=…).
+  // Vide pour une page fondée sur la capacité (`minCapacity`), pas sur un équipement.
   amenityIds: string[];
+  // Page fondée sur la capacité : un chalet apparaît s'il accueille au moins ce nombre de personnes
+  // (ex. « Groupe 20+ »). Le lien de recherche filtrée devient /chalets?capacity=…
+  minCapacity?: number;
   icon: string; // nom d'icône de components/AmenityIcon.tsx
   slugFr: string;
   slugEn: string;
@@ -262,6 +267,77 @@ export const AMENITY_LANDINGS: AmenityLanding[] = [
       { title: "Consider longer stays", body: "Remote work at a cabin is well suited to weekday stays. Ask the owner whether they offer a weekly rate." },
     ],
   }),
+  landing({
+    key: "pool",
+    // Piscine intérieure OU extérieure (choix de Simon, 2026-12-09) ; la première sert au lien de recherche filtrée
+    amenityIds: ["piscine-exterieure", "piscine-interieure"],
+    icon: "OutdoorPool",
+    slugFr: "avec-piscine",
+    slugEn: "pool",
+    h1Fr: "Location de chalet avec piscine au Québec",
+    h1En: "Cabin rentals with a pool in Quebec",
+    metaTitleFr: "Location de chalet avec piscine au Québec",
+    metaTitleEn: "Cabin rentals with a pool in Quebec",
+    metaDescriptionFr: "Trouvez un chalet à louer avec piscine intérieure ou extérieure au Québec. Accès privé ou partagé indiqué sur chaque fiche. Contact direct avec les propriétaires, aucuns frais de service.",
+    metaDescriptionEn: "Find a cabin for rent with an indoor or outdoor pool in Quebec. Private or shared access shown on each listing. Direct contact with owners, no service fees.",
+    linkFr: "Chalets avec piscine",
+    linkEn: "Cabins with a pool",
+    nounFr: ["chalet avec piscine", "chalets avec piscine"],
+    nounEn: ["cabin with a pool", "cabins with a pool"],
+    introFr: "Des chalets avec piscine intérieure ou extérieure, partout au Québec, pour se baigner en famille ou entre amis, été comme hiver.",
+    introEn: "Cabins with an indoor or outdoor pool everywhere in Quebec, for family and friends to swim in summer or winter.",
+    allHaveFr: "Tous les chalets de cette page ont une piscine, intérieure ou extérieure",
+    allHaveEn: "Every cabin on this page has a pool, indoor or outdoor",
+    accessQuestionFr: "La piscine est-elle privée ?",
+    accessQuestionEn: "Is the pool private?",
+    tipsTitleFr: "Avant de louer un chalet avec piscine",
+    tipsTitleEn: "Before renting a cabin with a pool",
+    tipsFr: [
+      { title: "Intérieure ou extérieure", body: "Une piscine intérieure se savoure en toute saison. Une piscine extérieure est souvent ouverte seulement l'été : confirmez avec le propriétaire qu'elle sera accessible à vos dates." },
+      { title: "Vérifiez l'accès", body: "Certaines piscines sont réservées au chalet, d'autres sont partagées avec d'autres locataires. L'accès est indiqué sur la fiche quand le propriétaire l'a précisé." },
+      { title: "Pensez à la sécurité", body: "Avec de jeunes enfants, demandez si la piscine est clôturée ou verrouillée, et si la surveillance est requise." },
+    ],
+    tipsEn: [
+      { title: "Indoor or outdoor", body: "An indoor pool can be enjoyed in any season. An outdoor pool is often open only in summer: confirm with the owner that it will be available on your dates." },
+      { title: "Check the access", body: "Some pools are private to the cabin, others are shared with other guests. Access is shown on the listing when the owner has specified it." },
+      { title: "Think about safety", body: "With young children, ask whether the pool is fenced or locked, and whether supervision is required." },
+    ],
+  }),
+  landing({
+    key: "group-20",
+    amenityIds: [],
+    // Page fondée sur la capacité, pas sur un équipement (choix de Simon, 2026-12-09)
+    minCapacity: GROUP_THEME_MIN_CAPACITY,
+    icon: "Users",
+    slugFr: "groupe-20-personnes",
+    slugEn: "group-20-guests",
+    h1Fr: "Location de chalet pour grand groupe de 20 personnes et plus au Québec",
+    h1En: "Cabin rentals for large groups of 20 guests or more in Quebec",
+    metaTitleFr: "Chalet pour grand groupe, 20 personnes et plus, au Québec",
+    metaTitleEn: "Large-group cabin rentals for 20 guests or more in Quebec",
+    metaDescriptionFr: "Trouvez un chalet à louer pour un groupe de 20 personnes ou plus au Québec : réunion de famille, fête, week-end entre amis. Contact direct avec les propriétaires, aucuns frais de service.",
+    metaDescriptionEn: "Find a cabin for rent for a group of 20 guests or more in Quebec: family reunions, celebrations, weekends with friends. Direct contact with owners, no service fees.",
+    linkFr: "Chalets pour groupe 20+",
+    linkEn: "Cabins for groups of 20+",
+    nounFr: ["chalet pour groupe de 20 personnes et plus", "chalets pour groupe de 20 personnes et plus"],
+    nounEn: ["cabin for groups of 20 or more", "cabins for groups of 20 or more"],
+    introFr: "Des chalets qui accueillent 20 personnes ou plus, partout au Québec, pour les réunions de famille, les fêtes et les week-ends entre amis.",
+    introEn: "Cabins that sleep 20 guests or more everywhere in Quebec, for family reunions, celebrations and weekends with friends.",
+    allHaveFr: "Tous les chalets de cette page accueillent 20 personnes ou plus",
+    allHaveEn: "Every cabin on this page sleeps 20 guests or more",
+    tipsTitleFr: "Avant de louer un chalet pour un grand groupe",
+    tipsTitleEn: "Before renting a cabin for a large group",
+    tipsFr: [
+      { title: "Capacité et couchages", body: "La capacité indique le nombre de personnes qui peuvent dormir sur place. Vérifiez aussi le nombre de chambres et de lits sur la fiche." },
+      { title: "Règles de la maison", body: "Pour un grand groupe, demandez au propriétaire les règles sur le bruit, les fêtes et le nombre de visiteurs de jour." },
+      { title: "Prix par nuit et par personne", body: "Divisez le prix par nuit par le nombre de personnes : pour un grand groupe, le coût par personne reste souvent très raisonnable." },
+    ],
+    tipsEn: [
+      { title: "Capacity and sleeping arrangements", body: "Capacity is the number of people who can sleep on site. Also check the number of bedrooms and beds on the listing." },
+      { title: "House rules", body: "For a large group, ask the owner about noise, parties and the number of day visitors." },
+      { title: "Price per night and per person", body: "Divide the nightly price by the number of guests: for a large group, the cost per person often stays very reasonable." },
+    ],
+  }),
 ];
 
 export function getAmenityLandingBySlug(slug: string, isEn: boolean): AmenityLanding | undefined {
@@ -276,7 +352,9 @@ function amenityIdsOf(amenities: unknown): string[] {
     .filter((id): id is string => typeof id === "string");
 }
 
-export function listingMatchesLanding(amenities: unknown, landing: AmenityLanding): boolean {
+// `capacity` n'est lu que pour une page fondée sur la capacité (`minCapacity`)
+export function listingMatchesLanding(amenities: unknown, landing: AmenityLanding, capacity?: unknown): boolean {
+  if (landing.minCapacity !== undefined) return typeof capacity === "number" && capacity >= landing.minCapacity;
   const ids = amenityIdsOf(amenities);
   return landing.amenityIds.some((id) => ids.includes(id));
 }
@@ -290,13 +368,13 @@ export async function countAmenityLandingsWith(
 ): Promise<Record<AmenityLandingKey, number>> {
   const { data, error } = await supabase
     .from("listings")
-    .select("id, amenities")
+    .select("id, amenities, capacity")
     .eq("is_published", true);
   if (error) console.error("amenityLandings: erreur Supabase sur le décompte", error);
   const counts = Object.fromEntries(AMENITY_LANDINGS.map((l) => [l.key, 0])) as Record<AmenityLandingKey, number>;
   for (const row of data ?? []) {
     for (const l of AMENITY_LANDINGS) {
-      if (listingMatchesLanding(row.amenities, l)) counts[l.key] += 1;
+      if (listingMatchesLanding(row.amenities, l, row.capacity)) counts[l.key] += 1;
     }
   }
   return counts;

@@ -112,6 +112,9 @@ function listingsQuery(supabase: SupabaseClient, f: SearchFilters, excludedIds: 
   // Base du thème (chiens acceptés : colonne dogs_allowed, pas un équipement)
   if (f.theme && THEME_FILTER_QUERY[f.theme]?._base?.dogs) query = query.eq("dogs_allowed", true);
   if (f.theme && THEME_FILTER_QUERY[f.theme]?._base?.reducedMobility) query = query.eq("reduced_mobility", true);
+  // Groupe 20+ : capacité minimale (colonne, pas un équipement)
+  const baseCapMin = f.theme ? THEME_FILTER_QUERY[f.theme]?._base?.capMin : undefined;
+  if (baseCapMin) query = query.gte("capacity", baseCapMin);
   const sub = f.theme && f.sub && f.sub !== "_base" ? THEME_FILTER_QUERY[f.theme]?.[f.sub] : undefined;
   for (const [col, v] of Object.entries(sub?.eq ?? {})) query = query.eq(col, v);
   for (const [col, v] of Object.entries(sub?.gte ?? {})) query = query.gte(col, v);

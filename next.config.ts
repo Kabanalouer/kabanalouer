@@ -4,7 +4,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 // Pages thème/combo dont l'URL est /chalets/<thème>/<région>[/<ville>] (voir lib/comboLandings.ts, lib/amenityLandings.ts)
-const THEME_SLUGS = "avec-spa|avec-sauna|bord-de-l-eau|table-de-billard|borne-de-recharge|teletravail|chiens-acceptes|accessible-mobilite-reduite|pas-cher";
+const THEME_SLUGS = "avec-spa|avec-sauna|avec-piscine|groupe-20-personnes|bord-de-l-eau|table-de-billard|borne-de-recharge|teletravail|chiens-acceptes|accessible-mobilite-reduite|pas-cher";
 
 const securityHeaders = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },

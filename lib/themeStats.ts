@@ -20,6 +20,8 @@ export const LARGE_GROUP_GUESTS = 10;
 // Une sous-catégorie sous ce nombre de fiches n'a pas de pastille
 export const MIN_LISTINGS_CHIP = 5;
 export const GRID_SIZE = 24;
+// Thème « Groupe 20+ » : capacité minimale (listings.capacity), aussi dans lib/amenityLandings.ts
+export const GROUP_THEME_MIN_CAPACITY = 20;
 export const MAX_PER_OWNER = 2;
 const TRIM_SHARE = 0.05;
 
@@ -27,6 +29,8 @@ const TRIM_SHARE = 0.05;
 export const THEME_AMENITY_IDS: Record<string, string[]> = {
   "bord-de-l-eau": ["bord-eau", "acces-lac"],
   "avec-spa": ["spa"],
+  "avec-piscine": ["piscine-interieure", "piscine-exterieure"],
+  // Groupe 20+ : pas un équipement, une colonne (listings.capacity) ; voir THEME_FILTER_QUERY["groupe-20-personnes"]._base
   "avec-sauna": ["sauna"],
   "table-de-billard": ["table-billard"],
   "borne-de-recharge": ["borne-recharge-vr"],
@@ -74,6 +78,10 @@ export interface ThemeRow {
   billiardAccess: "prive" | "partage" | null;
   games: boolean; // baby-foot, ping-pong ou arcade
   pool: boolean; // piscine intérieure ou extérieure
+  // Thème piscine
+  poolIndoor: boolean;
+  poolOutdoor: boolean;
+  poolPrivate: boolean; // au moins une piscine déclarée privée
   // Thème borne de recharge (détails déclarés par le proprio ; null = non renseigné)
   ev: boolean;
   evLevel: 1 | 2 | 3 | null;
@@ -651,6 +659,29 @@ export const THEME_FILTERS: Record<string, { param: "acces" | "filtre"; filters:
       { key: "chiens", label: "Chiens acceptés", suffix: "qui acceptent les chiens", test: (r) => r.dogs },
     ],
   },
+  "avec-piscine": {
+    param: "filtre",
+    filters: [
+      { key: "interieure", label: "Piscine intérieure", suffix: "avec piscine intérieure", test: (r) => r.poolIndoor },
+      { key: "exterieure", label: "Piscine extérieure", suffix: "avec piscine extérieure", test: (r) => r.poolOutdoor },
+      { key: "privee", label: "Piscine privée", suffix: "avec piscine privée", test: (r) => r.poolPrivate },
+      { key: "groupes", label: "Grands groupes (10+)", suffix: "pour 10 personnes ou plus", test: (r) => r.capacity >= LARGE_GROUP_GUESTS },
+      { key: "spa", label: "Piscine + spa", suffix: "et spa", test: (r) => r.spa },
+      { key: "eau", label: "Piscine + bord de l'eau", suffix: "au bord de l'eau", test: (r) => r.direct || r.lake },
+      { key: "chiens", label: "Chiens acceptés", suffix: "qui acceptent les chiens", test: (r) => r.dogs },
+    ],
+  },
+  "groupe-20-personnes": {
+    param: "filtre",
+    filters: [
+      { key: "grands", label: "30 personnes et plus", suffix: "pour 30 personnes ou plus", test: (r) => r.capacity >= 30 },
+      { key: "piscine", label: "Avec piscine", suffix: "avec piscine", test: (r) => r.pool },
+      { key: "spa", label: "Avec spa", suffix: "avec spa", test: (r) => r.spa },
+      { key: "billard", label: "Avec table de billard", suffix: "avec table de billard", test: (r) => r.billiard },
+      { key: "eau", label: "Au bord de l'eau", suffix: "au bord de l'eau", test: (r) => r.direct || r.lake },
+      { key: "chiens", label: "Chiens acceptés", suffix: "qui acceptent les chiens", test: (r) => r.dogs },
+    ],
+  },
   "avec-spa": {
     param: "filtre",
     filters: [
@@ -745,6 +776,25 @@ export const THEME_FILTER_QUERY: Record<string, Record<string, FilterQuery>> = {
     groupes: { capMin: LARGE_GROUP_GUESTS },
     chiens: { dogs: true },
   },
+  "avec-piscine": {
+    interieure: { or: [[{ id: "piscine-interieure" }]] },
+    exterieure: { or: [[{ id: "piscine-exterieure" }]] },
+    privee: { or: [[{ id: "piscine-interieure", details: { acces: "Privé" } }], [{ id: "piscine-exterieure", details: { acces: "Privé" } }]] },
+    groupes: { capMin: LARGE_GROUP_GUESTS },
+    spa: { or: [[{ id: "spa" }]] },
+    eau: { or: [[{ id: "bord-eau" }], [{ id: "acces-lac" }]] },
+    chiens: { dogs: true },
+  },
+  "groupe-20-personnes": {
+    // Base du thème : toujours appliquée à la recherche ?theme=groupe-20-personnes
+    _base: { capMin: GROUP_THEME_MIN_CAPACITY },
+    grands: { capMin: 30 },
+    piscine: { or: [[{ id: "piscine-interieure" }], [{ id: "piscine-exterieure" }]] },
+    spa: { or: [[{ id: "spa" }]] },
+    billard: { or: [[{ id: "table-billard" }]] },
+    eau: { or: [[{ id: "bord-eau" }], [{ id: "acces-lac" }]] },
+    chiens: { dogs: true },
+  },
   "avec-spa": {
     annee: { or: [[{ id: "spa", details: { disponibleAnnee: true } }]] },
     deux: { capMin: 2, capMax: 4 },
@@ -808,8 +858,18 @@ export function saunaBadge(r: ThemeRow): string | null {
   return null;
 }
 
+// Badge piscine : intérieure, extérieure ou les deux (jamais « Piscine · Privée » seul)
+export function poolBadge(r: ThemeRow): string | null {
+  if (r.poolIndoor && r.poolOutdoor) return "Piscine intérieure et extérieure";
+  if (r.poolIndoor) return "Piscine intérieure";
+  if (r.poolOutdoor) return "Piscine extérieure";
+  return null;
+}
+
 export function themeBadge(themeSlug: string, r: ThemeRow): string | null {
-  if (themeSlug === "chiens-acceptes") return null; // les conditions s'affichent sous la carte
+  if (themeSlug === "chiens-acceptes") return null;
+  if (themeSlug === "groupe-20-personnes") return null; // la capacité est déjà sur la carte
+  if (themeSlug === "avec-piscine") return poolBadge(r); // les conditions s'affichent sous la carte
   if (themeSlug === "avec-sauna") return saunaBadge(r);
   if (themeSlug === "table-de-billard") return billiardBadge(r);
   if (themeSlug === "borne-de-recharge") return evBadge(r);

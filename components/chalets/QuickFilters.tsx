@@ -43,6 +43,8 @@ const SUB_PILL: Record<string, Record<string, string>> = {
   "chiens-acceptes": { eau: "bord-eau", spa: "spa" },
   "avec-sauna": { spa: "spa", eau: "bord-eau", chiens: "dogs" },
   "table-de-billard": { spa: "spa", eau: "bord-eau", chiens: "dogs" },
+  "avec-piscine": { spa: "spa", eau: "bord-eau", chiens: "dogs" },
+  "groupe-20-personnes": { spa: "spa", eau: "bord-eau", chiens: "dogs" },
   "borne-de-recharge": { spa: "spa", chiens: "dogs" },
   teletravail: { spa: "spa", eau: "bord-eau", chiens: "dogs" },
   "pas-cher": { spa: "spa", chiens: "dogs" },

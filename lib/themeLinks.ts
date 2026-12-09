@@ -61,7 +61,7 @@ async function computeThemeLinkVisibility(): Promise<ThemeLinkVisibility> {
       .eq("is_published", true).eq("dogs_allowed", true),
     supabase.from("listings").select("id", { count: "exact", head: true })
       .eq("is_published", true).eq("reduced_mobility", true),
-    supabase.from("listings").select("region, amenities").eq("is_published", true),
+    supabase.from("listings").select("region, amenities, capacity").eq("is_published", true),
     countDealListingsWith(supabase),
     // Page « pas cher » : liée dès qu'il y a des chalets à petit prix (prix par nuit au plus 150 $, prix affiché), même sans promo
     supabase.from("listings").select("id", { count: "exact", head: true })
@@ -76,7 +76,7 @@ async function computeThemeLinkVisibility(): Promise<ThemeLinkVisibility> {
   const amenities = Object.fromEntries(
     AMENITY_LANDINGS.map((l) => [
       l.key,
-      publishedRows.filter((r) => listingMatchesLanding(r.amenities, l)).length >= MIN_CHALETS_FOR_LINK,
+      publishedRows.filter((r) => listingMatchesLanding(r.amenities, l, r.capacity)).length >= MIN_CHALETS_FOR_LINK,
     ])
   ) as Record<AmenityLandingKey, boolean>;
 
@@ -95,6 +95,6 @@ async function computeThemeLinkVisibility(): Promise<ThemeLinkVisibility> {
 export const getThemeLinkVisibility = unstable_cache(
   computeThemeLinkVisibility,
   // Clé versionnée : la forme du résultat a changé (régions + équipements)
-  ["theme-link-visibility-v2"],
+  ["theme-link-visibility-v3"],
   { revalidate: 600 }
 );

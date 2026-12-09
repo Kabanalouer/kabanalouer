@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { getLocale } from "next-intl/server";
+import AmenityIcon from "@/components/AmenityIcon";
 import { getThemeLinkVisibility } from "@/lib/themeLinks";
 import { AMENITY_LANDINGS, type AmenityLandingKey } from "@/lib/amenityLandings";
 import { DOG_FRIENDLY_PATH_EN, DOG_FRIENDLY_PATH_FR } from "@/lib/dogPolicy";
@@ -12,7 +13,7 @@ import { DEALS_PATH_EN, DEALS_PATH_FR } from "@/lib/promoLabel";
 // lien et les alt sont ceux d'avant (maillage interne SEO). Sur ordinateur les pastilles passent à la ligne ; sur
 // mobile, une seule rangée qui défile au doigt et déborde jusqu'au bord droit de l'écran.
 
-type Theme = { key: string; image: string; titleFr: string; titleEn: string; altFr: string; altEn: string; href: (en: boolean) => string };
+type Theme = { key: string; image?: string; icon?: string; titleFr: string; titleEn: string; altFr: string; altEn: string; href: (en: boolean) => string };
 
 const landing = (key: AmenityLandingKey) => AMENITY_LANDINGS.find((l) => l.key === key)!;
 
@@ -20,6 +21,8 @@ const landing = (key: AmenityLandingKey) => AMENITY_LANDINGS.find((l) => l.key =
 const THEMES: Theme[] = [
   { key: "waterfront", image: "waterfront", titleFr: "Au bord de l’eau", titleEn: "Waterfront", altFr: "Chalet au bord de l’eau au Québec", altEn: "Waterfront cabin in Quebec", href: (en) => (en ? landing("waterfront").pathEn : landing("waterfront").pathFr) },
   { key: "spa", image: "spa", titleFr: "Avec spa", titleEn: "With a hot tub", altFr: "Chalet avec spa au Québec", altEn: "Cabin with a hot tub in Quebec", href: (en) => (en ? landing("spa").pathEn : landing("spa").pathFr) },
+  { key: "pool", image: "pool", icon: "OutdoorPool", titleFr: "Avec piscine", titleEn: "With a pool", altFr: "Chalet avec piscine au Québec", altEn: "Cabin with a pool in Quebec", href: (en) => (en ? landing("pool").pathEn : landing("pool").pathFr) },
+  { key: "group-20", image: "group-20", icon: "Users", titleFr: "Groupe 20+", titleEn: "Groups of 20+", altFr: "Chalet pour un groupe de 20 personnes et plus au Québec", altEn: "Cabin for a group of 20 guests or more in Quebec", href: (en) => (en ? landing("group-20").pathEn : landing("group-20").pathFr) },
   { key: "dogs", image: "dogs", titleFr: "Chiens acceptés", titleEn: "Dog-friendly", altFr: "Chalet qui accepte les chiens au Québec", altEn: "Dog-friendly cabin in Quebec", href: (en) => (en ? DOG_FRIENDLY_PATH_EN : DOG_FRIENDLY_PATH_FR) },
   { key: "sauna", image: "sauna", titleFr: "Avec sauna", titleEn: "With a sauna", altFr: "Chalet avec sauna au Québec", altEn: "Cabin with a sauna in Quebec", href: (en) => (en ? landing("sauna").pathEn : landing("sauna").pathFr) },
   { key: "pool-table", image: "pool-table", titleFr: "Table de billard", titleEn: "Pool table", altFr: "Chalet avec table de billard au Québec", altEn: "Cabin with a pool table in Quebec", href: (en) => (en ? landing("pool-table").pathEn : landing("pool-table").pathFr) },
@@ -53,7 +56,14 @@ export default async function ThemesExplorer({ exclude = [] }: { exclude?: strin
               className="group flex flex-none snap-start items-center gap-[10px] whitespace-nowrap rounded-[var(--radius-pill)] border border-[var(--border-2)] bg-white py-1.5 pl-1.5 pr-5 text-[15px] md:gap-3 md:text-base font-semibold text-charcoal-800 transition-[border-color,box-shadow] duration-[140ms] hover:border-charcoal-800 hover:shadow-[var(--shadow-md)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] motion-reduce:transition-none"
             >
               <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-full bg-charcoal-100 md:h-12 md:w-12">
-                <Image src={`/images/themes/${t.image}.webp`} alt={isEn ? t.altEn : t.altFr} fill sizes="48px" className="object-cover" />
+                {t.image ? (
+                  <Image src={`/images/themes/${t.image}.webp`} alt={isEn ? t.altEn : t.altFr} fill sizes="48px" className="object-cover" />
+                ) : (
+                  // Pas encore de photo de thème : icône dans le rond
+                  <span className="flex h-full w-full items-center justify-center text-charcoal-800" role="img" aria-label={isEn ? t.altEn : t.altFr}>
+                    <AmenityIcon name={t.icon!} className="h-5 w-5 md:h-6 md:w-6" />
+                  </span>
+                )}
               </span>
               {isEn ? t.titleEn : t.titleFr}
             </Link>

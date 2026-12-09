@@ -12,7 +12,7 @@ function row(i: number, over: Partial<Row> = {}): Row {
     price: 100 + i, priceOnRequest: false, capacity: 4, bedrooms: 2, photos: ["https://example.test/a.webp"],
     listingNumber: i, customSlug: null, lat: null, lng: null, rank: 0, score: 100 - i, createdAt: `2026-01-${String(i % 28 + 1).padStart(2, "0")}`,
     ownerKey: `owner-${i}`, direct: true, lake: false, lakeAccess: null, beach: false, boats: false, dogs: false,
-    spa: false, spaAccess: null, spaPlaces: null, spaYear: null, sauna: false, saunaAccess: null, billiard: false, billiardAccess: null, games: false, pool: false, ev: false, evLevel: null, evConnector: null, evFee: null, evExclusive: null, ws: false, wsKind: null, weekly: false, monthly: false, net: null, down: null, up: null, cell: null, acc: false, accFeatures: [], kerouel: null,
+    spa: false, spaAccess: null, spaPlaces: null, spaYear: null, sauna: false, saunaAccess: null, billiard: false, billiardAccess: null, games: false, pool: false, poolIndoor: false, poolOutdoor: false, poolPrivate: false, ev: false, evLevel: null, evConnector: null, evFee: null, evExclusive: null, ws: false, wsKind: null, weekly: false, monthly: false, net: null, down: null, up: null, cell: null, acc: false, accFeatures: [], kerouel: null,
     dogMax: null, dogSize: null, dogFee: null, dogFeeAmount: null,
     ...over,
   };

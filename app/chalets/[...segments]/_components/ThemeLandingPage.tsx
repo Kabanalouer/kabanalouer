@@ -163,6 +163,8 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
   const isEv = theme.slug === "borne-de-recharge";
   const isTele = theme.slug === "teletravail";
   const isAcc = theme.slug === "accessible-mobilite-reduite";
+  const isPool = theme.slug === "avec-piscine";
+  const isGroup = theme.slug === "groupe-20-personnes";
   const filterDef = THEME_FILTERS[theme.slug] ?? { param: "acces" as const, filters: [] };
   const chips = filterDef.filters
     .map((f) => ({ ...f, n: scoped.filter(f.test).length }))
@@ -206,7 +208,7 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
     `${(regionName(r.region)?.locative ?? "").replace(/^en Lanaudière/, "dans Lanaudière")} (${r.count}${isConc(r.region) ? `, ${concNote(r.region)}` : ""})`;
 
   // ── Intro « réponse directe » ──
-  const topPlaces = isSpa || isDog || isSauna || isBillard || isEv || isTele
+  const topPlaces = isSpa || isDog || isSauna || isBillard || isEv || isTele || isPool || isGroup
     ? level === "national"
       ? top3Ranked.slice(0, isSauna || isTele ? 2 : 3).map(placeWithCount)
       : level === "region"
@@ -308,6 +310,20 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
       : fraisPhrase ? `Aucun chalet n'est indiqué sans frais pour le chien ${place}. Les frais sont en général ${fraisPhraseBits.join(" ou ")}.` : "";
   const grosRegion = dg.toutesTailles > 0 ? `${dg.toutesTailles} ${n1(dg.toutesTailles, "accepte", "acceptent")} les chiens de toutes tailles.${limitesPoids}` : "";
   const topRegionsList = upperFirst(joinFr(top3Ranked.map((r) => `${withArticle(regionName(r.region)?.genitive ?? r.region)} (${r.count}${isConc(r.region) ? ", presque tous dans le même domaine" : ""})`)));
+  // ── Piscine et grand groupe : phrases calculées sur les chalets du lieu de la page ──
+  const nPoolIn = scoped.filter((r) => r.poolIndoor).length;
+  const nPoolOut = scoped.filter((r) => r.poolOutdoor).length;
+  const nPoolPrivate = scoped.filter((r) => r.poolPrivate).length;
+  const nPoolBoth = scoped.filter((r) => r.poolIndoor && r.poolOutdoor).length;
+  const nGroup30 = scoped.filter((r) => r.capacity >= 30).length;
+  const nGroupPool = scoped.filter((r) => r.pool).length;
+  const nGroupSpa = scoped.filter((r) => r.spa).length;
+  const poolSplit = isPool && scoped.length > 0
+    ? `${[
+        nPoolIn > 0 ? `${nPoolIn} ${n1(nPoolIn, "a", "ont")} une piscine intérieure` : "",
+        nPoolOut > 0 ? `${nPoolOut} ${n1(nPoolOut, "a", "ont")} une piscine extérieure` : "",
+      ].filter(Boolean).join(" et ")}.${nPoolBoth > 0 ? ` ${nPoolBoth} ${n1(nPoolBoth, "a", "ont")} les deux.` : ""}`
+    : "";
   const vars: Record<string, string> = {
     N: String(stats.count),
     nRegions: String(stats.regionsCount),
@@ -328,7 +344,7 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
     nLaurentides: String(countIn("laurentides")),
     nLanaudiere: String(countIn("lanaudiere")),
     nQuebec: String(countIn("capitale-nationale")),
-    villesMontreal: isSpa || isDog || isSauna || isBillard ? joinFr(spaCitiesNearMontreal) : joinFr(citiesNearMontreal(scope)),
+    villesMontreal: isSpa || isDog || isSauna || isBillard || isPool || isGroup ? joinFr(spaCitiesNearMontreal) : joinFr(citiesNearMontreal(scope)),
     nCharlevoix: String(countIn("charlevoix") || ""),
     nPrive: sp.prive > 0 ? String(sp.prive) : "",
     nAnnee: sp.annee > 0 && sp.anneeConnu >= 3 ? String(sp.annee) : "",
@@ -351,6 +367,13 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
     nRegion: String(scope.regionStats?.count ?? stats.count),
     chaletsChiens: `${stats.dogs} ${n1(stats.dogs, theme.labelPlural.replace(/^chalets/, "chalet"), theme.labelPlural)}`,
     accepte: n1(stats.dogs, "accepte", "acceptent"),
+    poolSplit,
+    nPoolInt: nPoolIn > 0 ? String(nPoolIn) : "",
+    nPoolPrive: nPoolPrivate > 0 ? String(nPoolPrivate) : "",
+    capMax: stats.guestsMax !== null ? String(stats.guestsMax) : "",
+    nGrands30: nGroup30 > 0 ? `${nGroup30} ${n1(nGroup30, "accueille", "accueillent")} 30 voyageurs ou plus.` : "",
+    nGroupePiscine: nGroupPool > 0 ? `Oui, ${nGroupPool} ${n1(nGroupPool, "chalet pour grand groupe a", "chalets pour grand groupe ont")} une piscine. ` : "",
+    nGroupeSpa: nGroupSpa > 0 ? `${nGroupSpa} ${n1(nGroupSpa, "a", "ont")} un spa.` : "",
     ailleursChiens: national.dogs > stats.dogs ? ` Les autres régions en comptent ${national.dogs - stats.dogs}.` : "",
   };
   // ── Sauna : phrases calculées ──
@@ -542,7 +565,11 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
   const others = stats.byRegion.slice(3, 5).filter((r) => r.count >= 5).map((r) => withArticle(regionName(r.region)?.genitive ?? r.region));
   const autresRegions = others.length > 0 ? ` ${upperFirst(joinFr(others))} complète${others.length > 1 ? "nt" : ""} l'offre.` : "";
   const topRegionsParagraph = `${upperFirst(joinFr(regionLabels))} regroupent ${theme.topRegionsWord ?? "la majorité"} des ${theme.labelPlural} sur Kabanalouer${isSauna && top3Ranked.slice(0, 2).every((r) => ["laurentides", "lanaudiere"].includes(regionName(r.region)?.slug ?? "")) ? ", à environ une heure de Montréal" : ""}.`;
-  const accessSentence = isTele
+  const accessSentence = isPool
+    ? poolSplit
+    : isGroup
+    ? stats.guestsMax !== null ? `Le plus grand accueille ${stats.guestsMax} voyageurs.` : ""
+    : isTele
     ? teleNetBits.length > 0 ? `${upperFirst(teleNetBits.join(", et "))}.` : ""
     : isEv
     ? evComboBits.length > 0 ? `${upperFirst(joinFr(evComboBits))}.` : ""
@@ -682,6 +709,20 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
         stats.priceMin !== null ? { value: money(stats.priceMin), label: "prix de départ le plus bas" } : null,
         placeTile,
         guestsTile,
+      ]
+    : isPool
+    ? [
+        { value: String(stats.count), label: "chalets avec piscine" },
+        stats.priceMin !== null ? { value: money(stats.priceMin), label: "prix de départ le plus bas" } : null,
+        nPoolIn > 0 ? { value: String(nPoolIn), label: "avec piscine intérieure" } : placeTile,
+        nPoolOut > 0 ? { value: String(nPoolOut), label: "avec piscine extérieure" } : guestsTile,
+      ]
+    : isGroup
+    ? [
+        { value: String(stats.count), label: "chalets pour 20 personnes et plus" },
+        stats.priceMin !== null ? { value: money(stats.priceMin), label: "prix de départ le plus bas" } : null,
+        guestsTile,
+        placeTile,
       ]
     : isSpa
     ? [
@@ -833,6 +874,8 @@ async function themePageBody({ scope, acces, filtre, locale, tr }: BodyProps) {
                 {fr("Kabanalouer compte ")}
                 <strong className="font-bold text-[var(--fg-1)]">{fr(`${stats.count} ${theme.labelPlural}`)}</strong>
                 {fr(` à louer ${place}${topPlaces.length > 0 ? `, surtout ${joinFr(topPlaces)}` : ""}. `)}
+                {isPool && poolSplit && fr(`${poolSplit} `)}
+                {isGroup && stats.guestsMax !== null && fr(`Le plus grand accueille ${stats.guestsMax} voyageurs. `)}
                 {stats.priceMin !== null && (
                   <>
                     {fr("Les prix de départ commencent à ")}

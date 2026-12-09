@@ -1262,7 +1262,9 @@
       "waterfront": "Chalets au bord de l'eau",
       "poolTable": "Chalets avec table de billard",
       "evCharger": "Chalets avec borne de recharge",
-      "remoteWork": "Chalets pour le télétravail"
+      "remoteWork": "Chalets pour le télétravail",
+      "pool": "Chalets avec piscine",
+      "group20": "Chalets pour groupe 20+"
     }
   },
   "ownerCta": {

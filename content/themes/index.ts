@@ -1,5 +1,7 @@
 import bordDeLEau from "./bord-de-l-eau";
 import avecSpa from "./avec-spa";
+import avecPiscine from "./avec-piscine";
+import groupe20 from "./groupe-20-personnes";
 import chiensAcceptes from "./chiens-acceptes";
 import avecSauna from "./avec-sauna";
 import tableDeBillard from "./table-de-billard";
@@ -34,6 +36,8 @@ export const THEMES: ThemeContent[] = [
   borneDeRecharge,
   teletravail,
   accessibleMobiliteReduite,
+  avecPiscine,
+  groupe20,
   pending("pas-cher", "pas cher", "chalets pas chers", "Pas chers", "Location de chalet pas cher", "Votre chalet est abordable ? Ajoutez-le gratuitement"),
 ];
 
