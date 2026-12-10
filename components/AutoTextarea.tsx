@@ -17,11 +17,19 @@ const AutoTextarea = forwardRef<HTMLTextAreaElement, Props>(
     const resize = useCallback(() => {
       const el = innerRef.current;
       if (!el) return;
+      // Remettre la hauteur à « auto » rétrécit la page un instant : le
+      // navigateur ramène alors le défilement vers le haut (sur mobile, le
+      // texte tapé sortait de l'écran). On note les positions et on les remet.
+      const x = window.scrollX;
+      const y = window.scrollY;
+      const inner = el.scrollTop;
       el.style.height = "auto";
       const full = el.scrollHeight;
       const capped = maxHeight !== undefined && full > maxHeight;
       el.style.height = `${capped ? maxHeight : full}px`;
       el.style.overflowY = capped ? "auto" : "hidden";
+      el.scrollTop = inner;
+      if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
     }, [maxHeight]);
 
     useLayoutEffect(() => { resize(); }, [value, resize]);
