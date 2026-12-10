@@ -96,7 +96,7 @@ export default async function PriceComparison({ override }: { override?: PriceCo
                   </th>
                   <td className={`${cell} rounded-r-[var(--radius-lg)] bg-white/[.06] px-4 py-[14px] sm:px-[22px] sm:py-[18px] text-right ${mutedOnDark}`}>
                     <span className="sr-only">{t("compareTotalSr")} </span>
-                    <span className="block whitespace-nowrap text-[19px] sm:text-[22px] font-bold leading-tight line-through">{money(o.total)}</span>
+                    <span className="block whitespace-nowrap text-[19px] sm:text-[22px] font-bold leading-tight">{money(o.total)}</span>
                     <span className="block whitespace-nowrap text-[13px]">{t("compareFeeIncluded", { fee: money(o.fee) })}</span>
                   </td>
                 </tr>
