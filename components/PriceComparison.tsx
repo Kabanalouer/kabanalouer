@@ -81,7 +81,7 @@ export default async function PriceComparison({ override }: { override?: PriceCo
               <tr>
                 <th scope="row" className={`${cell} rounded-l-[var(--radius-lg)] bg-white shadow-[1px_0_0_0_#fff] px-4 py-[14px] sm:px-[22px] sm:py-5 text-left font-normal`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/logo-wordmark.svg" alt="Kabanalouer" width={238} height={50} className="h-[22px] sm:h-[26px] w-auto max-w-none shrink-0" />
+                  <img src="/logo-wordmark.svg" alt="Kabanalouer" width={238} height={50} className="h-[28px] sm:h-[38px] w-auto max-w-none shrink-0" />
                 </th>
                 <td className={`${cell} rounded-r-[var(--radius-lg)] bg-white px-4 py-[14px] sm:px-[22px] sm:py-5 text-right`}>
                   <span className="sr-only">{t("compareTotalSr")} </span>
