@@ -737,6 +737,10 @@
     "companyName": "Nom d'entreprise",
     "companyNamePlaceholder": "Ex. Chalets Tremblay inc.",
     "companyNameHint": "Facultatif — sert uniquement à la facturation.",
+    "websiteLabel": "Site web (facultatif)",
+    "websitePlaceholder": "chaletdulac.ca",
+    "websiteHint": "Ce lien sera affiché dans la section proprio de vos annonces.",
+    "websiteError": "Entrez une adresse web valide, par exemple chaletdulac.ca",
     "ownerPresentationDesc": "Une courte présentation rassure les voyageurs et les incite à vous écrire.",
     "bio": "Bio",
     "bioGenerating": "Génération…",
@@ -1275,9 +1279,14 @@
   "aPropos": {
     "updatedOn": "Mis à jour le {date}"
   },
+  "linkWarning": {
+    "description": "Les liens dans la description ne sont pas cliquables. Ajoutez plutôt <link>votre site web dans votre profil</link>.",
+    "bio": "Les liens dans la présentation ne sont pas cliquables. Ajoutez plutôt <link>votre site web</link> dans le champ ci-dessus."
+  },
   "hostCard": {
     "heading": "Faites connaissance avec votre propriétaire",
     "ownerLabel": "Proprio",
+    "websiteNewTab": "(s'ouvre dans un nouvel onglet)",
     "noReviews": "Aucun avis",
     "reviewsCount": "{count, plural, one {# avis} other {# avis}}",
     "seniorityNew": "Nouveau",

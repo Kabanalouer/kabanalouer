@@ -19,11 +19,13 @@ export default function TranslatedText({
   const [showOriginal, setShowOriginal] = useState(false);
   const canTranslate = !!translated && !!lang && lang !== (locale === "en" ? "en" : "fr");
 
-  if (!canTranslate) return <p className={className}>{original}</p>;
+  const cls = `${className ?? ""} whitespace-pre-line`.trim();
+
+  if (!canTranslate) return <p className={cls}>{original}</p>;
 
   return (
     <div>
-      <p className={className}>{showOriginal ? original : translated}</p>
+      <p className={cls}>{showOriginal ? original : translated}</p>
       <p className="mt-1 text-xs text-charcoal-400">
         {!showOriginal && <>{t("autoTranslated")} · </>}
         <button

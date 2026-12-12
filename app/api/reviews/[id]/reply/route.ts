@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { sendReviewRepliedEmail } from "@/lib/emails/reviewReplied";
 import { detectAndTranslate } from "@/lib/googleTranslate";
+import { stripHtmlTags } from "@/lib/sanitizeText";
 
 function adminSupabase() {
   return createAdminClient(
@@ -49,7 +50,8 @@ export async function PATCH(
   }
 
   const admin = adminSupabase();
-  const trimmed = reply?.trim() || null;
+  // Texte brut seulement : balises HTML retirées (jamais de lien cliquable).
+  const trimmed = (reply ? stripHtmlTags(reply).trim() : "") || null;
   const replyTranslation = trimmed ? await detectAndTranslate(trimmed) : null;
   const { error } = await admin
     .from("reviews")

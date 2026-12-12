@@ -127,7 +127,7 @@ export default async function ListingDetail({ listing, user, searchParams, local
     ? { data: null }
     : await supabase
         .from("public_profiles")
-        .select(`id, name, avatar_url, created_at, ${BIO_COLUMNS}`)
+        .select(`id, name, avatar_url, created_at, website_url, ${BIO_COLUMNS}`)
         .eq("id", listing.host_id as string)
         .single();
   const maskedClaimEmail = isUnclaimed ? await getMaskedClaimEmail(listing.id as string) : null;
@@ -222,7 +222,7 @@ export default async function ListingDetail({ listing, user, searchParams, local
     } catch { /* silently fail */ }
   }
 
-  const host = hostProfile as ({ id: string; name: string; avatar_url: string; created_at: string } & BioFields) | null;
+  const host = hostProfile as ({ id: string; name: string; avatar_url: string; created_at: string; website_url?: string | null } & BioFields) | null;
 
   // Host stats (for HostCard)
   let hostReviewCount = 0;

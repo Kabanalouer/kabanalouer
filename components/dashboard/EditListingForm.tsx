@@ -6,6 +6,7 @@ import { useState, useRef, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
+import LinkInTextWarning from "@/components/dashboard/LinkInTextWarning";
 import PreviewModal from "./PreviewModal";
 import DeleteListingModal from "./DeleteListingModal";
 import { createClient } from "@/lib/supabase/client";
@@ -1228,6 +1229,7 @@ export default function EditListingForm({
                     <p className={`text-xs tabular-nums mt-1 text-right transition-colors duration-200 ${descAtLimit || form.description.trim().length < DESC_MIN ? "text-error-500" : "text-charcoal-400"}`}>
                       {tEdit("descCounter", { count: form.description.length, max: DESC_MAX, min: DESC_MIN })}
                     </p>
+                    <LinkInTextWarning text={form.description} kind="description" />
 
                     {showDescContextWarning && !descGenerating && (
                       <div className="mt-3 bg-warning-50 border border-warning-200 rounded-xl px-4 py-3">
@@ -1296,6 +1298,7 @@ export default function EditListingForm({
                     <p className={`text-xs tabular-nums mt-1 text-right transition-colors duration-200 ${form.description_en.trim().length > 0 && form.description_en.trim().length < DESC_MIN ? "text-error-500" : "text-charcoal-400"}`}>
                       {tEdit("descCounter", { count: form.description_en.length, max: DESC_MAX, min: DESC_MIN })}
                     </p>
+                    <LinkInTextWarning text={form.description_en} kind="description" />
                   </div>
                 );
 

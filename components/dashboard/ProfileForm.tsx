@@ -9,6 +9,8 @@ import { TEXT_LINK_CLASSNAME } from "@/lib/textLinkClassName";
 import { useAutosave } from "@/lib/useAutosave";
 import AutoTextarea from "@/components/AutoTextarea";
 import { normalizePhone } from "@/lib/phone";
+import { normalizeWebsiteUrl, WEBSITE_URL_MAX_LENGTH } from "@/lib/url";
+import LinkInTextWarning from "@/components/dashboard/LinkInTextWarning";
 import { trackEvent } from "@/lib/analytics";
 import TurnstileWidget, { type TurnstileWidgetHandle } from "@/components/TurnstileWidget";
 
@@ -181,6 +183,7 @@ export default function ProfileForm({
   initialBioEn,
   initialPreferredLanguage,
   initialCompanyName,
+  initialWebsiteUrl,
 }: {
   userId: string;
   email: string;
@@ -194,6 +197,7 @@ export default function ProfileForm({
   initialBioEn: string;
   initialPreferredLanguage: "fr" | "en";
   initialCompanyName: string;
+  initialWebsiteUrl: string;
 }) {
   const supabase = createClient();
   const t = useTranslations("profile");
@@ -211,6 +215,8 @@ export default function ProfileForm({
   const [infoSaving, setInfoSaving] = useState(false);
   const [infoSaved, setInfoSaved] = useState(false);
   const [infoError, setInfoError] = useState("");
+  const [websiteUrl, setWebsiteUrl] = useState(initialWebsiteUrl);
+  const [websiteError, setWebsiteError] = useState("");
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const uploadAvatar = async (file: File) => {
@@ -250,6 +256,8 @@ export default function ProfileForm({
     router.refresh();
   };
 
+  const isHostRole = role === "host" || role === "admin";
+
   const saveInfo = async () => {
     setInfoSaving(true);
     setInfoError("");
@@ -258,12 +266,41 @@ export default function ProfileForm({
       .from("users")
       .update({ name, company_name: companyName.trim() || null })
       .eq("id", userId);
+    if (error) {
+      setInfoSaving(false);
+      setInfoError(t("errorSaving"));
+      return;
+    }
+
+    // Site web (proprios seulement) : validé ici pour un message immédiat, puis
+    // revalidé par le serveur (/api/profile/website) qui écrit la valeur.
+    let websiteOk = true;
+    if (isHostRole) {
+      const parsed = normalizeWebsiteUrl(websiteUrl);
+      if (!parsed.ok) {
+        setWebsiteError(t("websiteError"));
+        websiteOk = false;
+      } else {
+        setWebsiteError("");
+        const res = await fetch("/api/profile/website", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ website_url: parsed.value }),
+        });
+        if (!res.ok) {
+          setWebsiteError(res.status === 400 ? t("websiteError") : t("errorSaving"));
+          websiteOk = false;
+        } else {
+          router.refresh();
+        }
+      }
+    }
+
     setInfoSaving(false);
-    if (error) setInfoError(t("errorSaving"));
-    else { setInfoSaved(true); setTimeout(() => setInfoSaved(false), 2500); }
+    if (websiteOk) { setInfoSaved(true); setTimeout(() => setInfoSaved(false), 2500); }
   };
 
-  const infoAutosaveTrigger = JSON.stringify([firstName, lastName, companyName]);
+  const infoAutosaveTrigger = JSON.stringify([firstName, lastName, companyName, websiteUrl]);
   const { pending: infoAutosavePending } = useAutosave(
     "info",
     infoAutosaveTrigger,
@@ -606,6 +643,7 @@ export default function ProfileForm({
           {bio.length} / 300
         </span>
       </div>
+      <LinkInTextWarning text={bio} kind="bio" onProfilePage />
     </div>
   );
 
@@ -716,6 +754,30 @@ export default function ProfileForm({
               placeholder={t("companyNamePlaceholder")}
             />
             <p className="text-xs text-charcoal-400 mt-1">{t("companyNameHint")}</p>
+          </div>
+        )}
+
+        {(role === "host" || role === "admin") && (
+          <div id="site-web" className="scroll-mt-28">
+            <label htmlFor="website-url" className="block text-sm font-medium text-charcoal-700 mb-1.5">{t("websiteLabel")}</label>
+            <input
+              id="website-url"
+              type="text"
+              inputMode="url"
+              autoComplete="url"
+              value={websiteUrl}
+              onChange={(e) => { setWebsiteUrl(e.target.value); setWebsiteError(""); }}
+              onBlur={() => {
+                const parsed = normalizeWebsiteUrl(websiteUrl);
+                if (parsed.ok) setWebsiteUrl(parsed.value ?? "");
+              }}
+              maxLength={WEBSITE_URL_MAX_LENGTH}
+              className={inputCls}
+              placeholder={t("websitePlaceholder")}
+              aria-invalid={websiteError ? true : undefined}
+            />
+            <p className="text-xs text-charcoal-400 mt-1">{t("websiteHint")}</p>
+            <ErrorMsg msg={websiteError} />
           </div>
         )}
 

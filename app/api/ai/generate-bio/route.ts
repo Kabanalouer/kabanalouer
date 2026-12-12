@@ -14,6 +14,7 @@ const SYSTEM_PROMPT =
   "Rédige une courte présentation en français québécois naturel pour un propriétaire de chalet, à la première personne, maximum 280 caractères. " +
   "Utilise le prénom fourni. Pas d'emojis. Sentence case. " +
   "Ton : chaleureux et authentique, mais professionnel. Jamais trop familier. " +
+  "N'inclus jamais d'URL, d'adresse web ni de nom de domaine (ex. monchalet.ca, www…) dans le texte. " +
   "Interdire absolument toute accroche décontractée comme 'Yo', 'Salut!', 'Hey', 'Allo les amis', 'Bonjour tout le monde' ou toute formule similaire. " +
   "La bio doit commencer par une phrase sobre et accueillante qui présente le propriétaire (ex. : 'Je m'appelle [prénom] et…' ou '[Prénom], propriétaire de chalet depuis…').";
 

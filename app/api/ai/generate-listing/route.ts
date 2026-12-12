@@ -11,6 +11,7 @@ const anthropicClient = () => new Anthropic({ apiKey: process.env.ANTHROPIC_API_
 const SYSTEM_PROMPT = `Tu es un expert en marketing immobilier spécialisé dans la location de chalets au Québec.
 Tu crées des descriptions authentiques, évocatrices et vendeuses pour des propriétaires qui veulent louer leur chalet.
 Ton style est chaleureux, inspire l'envie de déconnecter, et met en valeur l'expérience unique du chalet québécois.
+N'inclus jamais d'URL, d'adresse web ni de nom de domaine dans le titre ou la description.
 Réponds TOUJOURS avec du JSON valide, sans markdown, exactement ce format :
 {"title": "titre accrocheur ici", "description": "description complète ici"}`;
 

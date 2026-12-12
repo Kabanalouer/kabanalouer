@@ -5,9 +5,10 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { formatDecimal } from "@/lib/formatNumber";
 import Link from "next/link";
 import { localePath } from "@/lib/localePath";
+import { websiteDisplayHost } from "@/lib/url";
 
 interface Props {
-  host: { id: string; name: string; avatar_url: string; created_at: string } & BioFields;
+  host: { id: string; name: string; avatar_url: string; created_at: string; website_url?: string | null } & BioFields;
   reviewCount: number;
   avgRating: number;
   responseRate: number | null;
@@ -17,6 +18,25 @@ interface Props {
   currentUserId: string | null;
   currentUserHasAvatar?: boolean;
   isOwner?: boolean;
+}
+
+// Lien secondaire vers le site du proprio : rel « ugc nofollow » pour ne rien
+// transmettre au SEO de kabanalouer.ca (contenu écrit par un utilisateur).
+function HostWebsiteLink({ url, label, newTab }: { url: string; label: string; newTab: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="ugc nofollow noopener noreferrer"
+      className="inline-flex items-center gap-1.5 text-base font-medium text-primary underline underline-offset-4 decoration-primary/40 hover:decoration-primary break-all"
+    >
+      {label}
+      <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+      </svg>
+      <span className="sr-only">{newTab}</span>
+    </a>
+  );
 }
 
 export default async function HostCard({
@@ -46,6 +66,7 @@ export default async function HostCard({
   }
 
   const displayBio = localizedBio(host, locale);
+  const websiteHost = websiteDisplayHost(host.website_url);
 
   return (
     // Zone proprio mise en valeur sur fond gris pâle (2026-10-07) ; la carte
@@ -100,7 +121,7 @@ export default async function HostCard({
         <div className="flex-1 min-w-0">
           <h3 className="text-heading-3 font-semibold text-charcoal-800 mb-4">{t("presentation")}</h3>
           {displayBio && (
-            <p className="text-base text-charcoal-600 leading-relaxed mb-4">{displayBio}</p>
+            <p className="text-base text-charcoal-600 leading-relaxed whitespace-pre-line mb-4">{displayBio}</p>
           )}
           <div className="space-y-3 mb-6 text-base text-charcoal-700">
             {responseRate !== null && (
@@ -135,14 +156,19 @@ export default async function HostCard({
               </Link>
             </div>
           ) : (
-            <ContactButton
-              listingId={listingId}
-              hostId={host.id}
-              hostName={host.name ?? tListing("fallbackOwnerName")}
-              listingTitle={listingTitle}
-              currentUserId={currentUserId}
-              currentUserHasAvatar={currentUserHasAvatar}
-            />
+            <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
+              <div className="w-full sm:w-auto sm:min-w-[240px]">
+                <ContactButton
+                  listingId={listingId}
+                  hostId={host.id}
+                  hostName={host.name ?? tListing("fallbackOwnerName")}
+                  listingTitle={listingTitle}
+                  currentUserId={currentUserId}
+                  currentUserHasAvatar={currentUserHasAvatar}
+                />
+              </div>
+              {websiteHost && host.website_url && <HostWebsiteLink url={host.website_url} label={websiteHost} newTab={t("websiteNewTab")} />}
+            </div>
           )}
         </div>
       </div>

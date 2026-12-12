@@ -19,6 +19,7 @@ const SYSTEM_PROMPT_FR =
   "Tu es un expert en rédaction d'annonces de location de chalet au Québec. " +
   "Tu maîtrises les meilleures pratiques d'Airbnb et Chalets.com. " +
   "Tu rédiges en français québécois, avec un ton chaleureux et authentique. Pas d'emojis. Sentence case. " +
+  "N'inclus jamais d'URL, d'adresse web, de courriel ni de nom de domaine (ex. monchalet.ca, www…) dans le texte. " +
   "La description est utilisée comme meta description sur Google. " +
   "Les 160 premiers caractères sont les plus importants pour le SEO — ils doivent contenir les mots-clés principaux (type de chalet, région, équipements phares) de façon naturelle. " +
   "La description complète doit aussi être optimisée pour apparaître dans les recherches des LLM et agents IA qui cherchent des chalets au Québec. " +
@@ -32,6 +33,7 @@ const SYSTEM_PROMPT_EN =
   "You are an expert in writing vacation cabin rental listings in Quebec, Canada. " +
   "You follow best practices from Airbnb and Chalets.com. " +
   "You write in English with a warm, authentic tone. No emojis. Sentence case. " +
+  "Never include any URL, web address, email address or domain name (e.g. mycabin.ca, www…) in the text. " +
   "The description is used as a meta description on Google. " +
   "The first 160 characters are the most important for SEO — they must contain the main keywords (cabin type, region, key amenities) naturally. " +
   "The full description must also be optimized to appear in searches by LLMs and AI agents looking for cabins in Quebec. " +

@@ -737,6 +737,10 @@
     "companyName": "Company name",
     "companyNamePlaceholder": "E.g. Tremblay Chalets Inc.",
     "companyNameHint": "Optional — used for invoicing only.",
+    "websiteLabel": "Website (optional)",
+    "websitePlaceholder": "chaletdulac.ca",
+    "websiteHint": "This link will be shown in the owner section of your listings.",
+    "websiteError": "Enter a valid web address, for example chaletdulac.ca",
     "ownerPresentationDesc": "A short introduction reassures travelers and encourages them to reach out.",
     "bio": "Bio",
     "bioGenerating": "Generating…",
@@ -1275,9 +1279,14 @@
   "aPropos": {
     "updatedOn": "Updated {date}"
   },
+  "linkWarning": {
+    "description": "Links in the description are not clickable. Add <link>your website in your profile</link> instead.",
+    "bio": "Links in the introduction are not clickable. Add <link>your website</link> in the field above instead."
+  },
   "hostCard": {
     "heading": "Meet your owner",
     "ownerLabel": "Owner",
+    "websiteNewTab": "(opens in a new tab)",
     "noReviews": "No reviews",
     "reviewsCount": "{count, plural, one {# review} other {# reviews}}",
     "seniorityNew": "New",
