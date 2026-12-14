@@ -1515,6 +1515,12 @@ Recherche exploratoire (lecture seule, une annonce réelle testée par site) ava
 
 ---
 
+### Retours de la semaine du 2026-12-14 (diagnostics, aucun code modifié)
+
+- **« Le site ne me laisse pas changer mon mot de passe » (Louis Giluni, 2026-12-12, formulaire de retours)** : cause **non confirmée**, jamais reproduite. Le formulaire du profil (section « Sécurité », `ProfileForm.tsx`) exige un jeton Cloudflare Turnstile ; si le widget ne se charge pas (bloqueur de pub, protection contre le pistage), le bouton « Modifier le mot de passe » reste grisé **sans aucune explication** (`disabled={pwdSaving || !pwdCaptcha}`). Les autres cas (mot de passe actuel faux, trop faible, identique) affichent un message clair. Réponse rédigée en brouillon Gmail (non envoyée par Claude) : on ne peut pas reproduire, questions (bouton grisé ou message ? appareil et navigateur ?), contournement « Mot de passe oublié ? ». **Décision en suspens** : ajouter sous le bouton un message d'aide + lien « Mot de passe oublié ? » quand Turnstile ne se charge pas, ou attendre sa réponse. Même piège possible sur les formulaires de connexion et d'inscription.
+- **Erreur navigateur `Could not load "onion"` (fiche chalet, Admin → Erreurs)** : message interne du script **Google Maps** (un de ses modules ne s'est pas téléchargé : connexion coupée, bloqueur, page quittée en cours de chargement). Pas un bogue du code (le mot n'existe pas dans le dépôt). Vue une seule fois. **Décision de Simon (2026-12-14) : ne rien faire** (pas de message de secours « la carte n'a pas pu se charger »). À reprendre seulement si l'erreur se répète.
+- **Lire les journaux Supabase Auth** (`query_logs`) : pas de table `auth_logs`, utiliser la table `logs` avec `source = 'auth_logs'` et `log_attributes[...]` ; fenêtre de 24 h au plus ; `select *` interdit. Indices utiles sur `auth.users` : `last_sign_in_at` et `updated_at` identiques = aucun changement de mot de passe ; `recovery_sent_at` NULL = jamais de demande de lien de réinitialisation (rappel : `admin.generateLink` le pose aussi sans courriel).
+
 ## 15. Règles d'approbation (mise à jour le 2026-09-01)
 
 **Approbation manuelle stricte et obligatoire — jamais d'auto-approbation, même en mode "Yes, allow all edits during this session" :**
