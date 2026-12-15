@@ -15,6 +15,7 @@ import dynamic from "next/dynamic";
 // Supabase (~240 Ko), inutile au chargement de la page.
 const QuoteAuthModal = dynamic(() => import("@/components/chalets/QuoteAuthModal"), { ssr: false });
 import { PhotoTip } from "@/components/PhotoReminderBanner";
+import { FollowUsBlock } from "@/components/SocialLinks";
 import { CalendarMonth, formatShort } from "@/components/DateRangePicker";
 import { localePath } from "@/lib/localePath";
 import { formatPrice } from "@/lib/formatPrice";
@@ -358,6 +359,7 @@ export default function ContactForm({
           </Link>
         )}
         {currentUserId && !senderHasAvatar && <PhotoTip />}
+        <FollowUsBlock className="mt-4" />
       </div>
     );
   }

@@ -1271,6 +1271,11 @@
       "group20": "Chalets pour groupe 20+"
     }
   },
+  "social": {
+    "facebook": "Kabanalouer sur Facebook",
+    "instagram": "Kabanalouer sur Instagram",
+    "followUs": "Suivez-nous"
+  },
   "ownerCta": {
     "title": "Vous êtes propriétaire ?",
     "subtitle": "Affichez votre chalet sur Kabanalouer et parlez directement aux voyageurs, sans commission.",

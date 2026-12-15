@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useTranslations, useLocale } from "next-intl";
+import { FollowUsBlock } from "@/components/SocialLinks";
 import { localePath } from "@/lib/localePath";
 import TurnstileWidget, { type TurnstileWidgetHandle } from "@/components/TurnstileWidget";
 import { TEXT_LINK_CLASSNAME } from "@/lib/textLinkClassName";
@@ -133,6 +134,7 @@ function SignupForm() {
           {effectiveNext.includes("/dashboard/listings/new") && (
             <p className="mt-3 text-charcoal-500 text-base leading-relaxed">{t("checkEmailNextListing")}</p>
           )}
+          {role === "host" && <FollowUsBlock className="mt-6" />}
           {/^\/(chalets|en\/cabins)\//.test(effectiveNext) ? (
             <Link href={effectiveNext} className={`mt-6 inline-block text-sm ${TEXT_LINK_CLASSNAME}`}>
               {t("backToListing")}

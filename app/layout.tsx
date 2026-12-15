@@ -1,5 +1,6 @@
 import { safeJsonLd } from "@/lib/jsonLd";
 import { ORGANIZATION_ID, WEBSITE_ID } from "@/lib/siteSchema";
+import { SOCIAL_SAME_AS } from "@/lib/socialLinks";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
@@ -100,6 +101,7 @@ function siteGraphJsonLd(isEn: boolean) {
         foundingDate: "2026",
         founder: { "@type": "Person", name: "Simon Lemay" },
         email: "info@kabanalouer.ca",
+        sameAs: SOCIAL_SAME_AS,
       },
       {
         "@type": "WebSite",

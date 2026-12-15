@@ -3,6 +3,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import FooterFeedbackLink from "./FooterFeedbackLink";
 import ManageCookiesLink from "./ManageCookiesLink";
 import FooterLangToggle from "./FooterLangToggle";
+import SocialLinks from "./SocialLinks";
 import { localePath } from "@/lib/localePath";
 import { DOG_FRIENDLY_PATH_EN, DOG_FRIENDLY_PATH_FR } from "@/lib/dogPolicy";
 import { ACCESSIBLE_PATH_EN, ACCESSIBLE_PATH_FR } from "@/lib/accessibility";
@@ -84,7 +85,8 @@ export default async function Footer() {
             <p className="text-sm text-charcoal-400 leading-relaxed mt-4 max-w-xs">
               {t("brandDesc")}
             </p>
-            <div className="mt-5">
+            <SocialLinks className="mt-3 -ml-3" />
+            <div className="mt-3">
               <FooterLangToggle />
             </div>
           </div>
