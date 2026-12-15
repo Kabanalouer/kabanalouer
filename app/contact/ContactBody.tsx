@@ -8,6 +8,7 @@ import { fr } from "@/lib/frTypography";
 import { localePath } from "@/lib/localePath";
 import { CONTACT, CONTACT_SUBJECTS, type ContactSubject } from "@/content/contact";
 import { StandaloneCreateListingLink } from "@/components/devenir-hote/OwnerAccess";
+import { SocialButtons } from "@/components/SocialLinks";
 import { submitContactForm, type ContactFormState } from "./actions";
 
 // Corps de la page Nous contacter : bloc « Avant d'écrire » + coordonnées (colonne de gauche) et formulaire (colonne de droite).
@@ -66,6 +67,11 @@ export default function ContactBody({ initialSubject }: { initialSubject: Contac
           <div>
             <p className="text-[13px] font-semibold text-[var(--fg-3)]">{tx(c.coords.hoursLabel)}</p>
             <p className="mt-1 text-[17px] text-charcoal-800">{tx(c.coords.hours)}</p>
+          </div>
+          <div>
+            <p className="text-[13px] font-semibold text-[var(--fg-3)]">{tx(c.coords.socialLabel)}</p>
+            <p className="mt-1 text-[17px] text-charcoal-800">{tx(c.coords.socialText)}</p>
+            <SocialButtons className="mt-3" />
           </div>
         </div>
       </div>

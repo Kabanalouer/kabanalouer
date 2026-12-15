@@ -60,3 +60,31 @@ export function FollowUsBlock({ className = "" }: { className?: string }) {
     </div>
   );
 }
+
+const NETWORK_NAMES: Record<SocialNetwork, string> = { facebook: "Facebook", instagram: "Instagram" };
+
+// Deux boutons avec icône et nom du réseau (page Contact), mêmes liens et mêmes aria-label que le pied de page.
+export function SocialButtons({ className = "" }: { className?: string }) {
+  const t = useTranslations("social");
+  return (
+    <ul className={`flex flex-wrap gap-3 ${className}`}>
+      {SOCIAL_NETWORKS.map((network) => {
+        const Icon = ICONS[network];
+        return (
+          <li key={network}>
+            <a
+              href={SOCIAL_LINKS[network]}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t(network)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--border-2)] bg-white px-4 text-sm font-semibold text-charcoal-800 transition-colors hover:border-charcoal-800 focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]"
+            >
+              <Icon />
+              {NETWORK_NAMES[network]}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

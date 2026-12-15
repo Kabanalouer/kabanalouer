@@ -15,7 +15,7 @@ export interface ContactContent {
   meta: { title: string; description: string };
   header: { eyebrow: string; h1: string; sub: string; founder: string; quote: string };
   help: { eyebrow: string };
-  coords: { emailLabel: string; hoursLabel: string; hours: string };
+  coords: { emailLabel: string; hoursLabel: string; hours: string; socialLabel: string; socialText: string };
   form: {
     title: string;
     subjectLabel: string;
@@ -55,7 +55,7 @@ export const CONTACT: Record<"fr" | "en", ContactContent> = {
       quote: "C'est souvent moi qui lis vos messages. Les idées pour améliorer le site sont les bienvenues.",
     },
     help: { eyebrow: "Avant d'écrire" },
-    coords: { emailLabel: "Courriel", hoursLabel: "Heures de réponse", hours: "Lundi au vendredi, 9 h à 17 h" },
+    coords: { emailLabel: "Courriel", hoursLabel: "Heures de réponse", hours: "Lundi au vendredi, 9 h à 17 h", socialLabel: "Suivez-nous", socialText: "Les nouveaux chalets, les bons plans et un peu d'humour québécois." },
     form: {
       title: "Écrivez-nous",
       subjectLabel: "Sujet",
@@ -120,7 +120,7 @@ export const CONTACT: Record<"fr" | "en", ContactContent> = {
       quote: "I'm often the one reading your messages. Ideas to improve the site are welcome.",
     },
     help: { eyebrow: "Before you write" },
-    coords: { emailLabel: "Email", hoursLabel: "Response hours", hours: "Monday to Friday, 9 AM to 5 PM" },
+    coords: { emailLabel: "Email", hoursLabel: "Response hours", hours: "Monday to Friday, 9 AM to 5 PM", socialLabel: "Follow us", socialText: "New cabins, deals and a bit of Quebec humour." },
     form: {
       title: "Write to us",
       subjectLabel: "Subject",
