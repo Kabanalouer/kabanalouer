@@ -85,8 +85,7 @@ export default async function Footer() {
             <p className="text-sm text-charcoal-400 leading-relaxed mt-4 max-w-xs">
               {t("brandDesc")}
             </p>
-            <SocialLinks className="mt-3 -ml-3" />
-            <div className="mt-3">
+            <div className="mt-5">
               <FooterLangToggle />
             </div>
           </div>
@@ -125,6 +124,7 @@ export default async function Footer() {
               <FooterLink href={localePath("/contact", locale)} label={t("legal.contact")} />
               <FooterFeedbackLink label={t("legal.feedback")} />
             </ul>
+            <SocialLinks className="mt-3 -ml-3" />
           </div>
         </div>
 
