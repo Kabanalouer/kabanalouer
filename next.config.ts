@@ -10,6 +10,8 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // Le site n'utilise ni caméra, ni micro, ni capteurs ; paiement laissé au site et à Stripe
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(self \"https://js.stripe.com\")" },
   {
     key: "Content-Security-Policy",
     value: [
