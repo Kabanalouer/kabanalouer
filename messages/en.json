@@ -934,7 +934,7 @@
     "personCount": "{count, plural, one {{count} person} other {{count} persons}}",
     "bedroomCount": "{count, plural, one {{count} bedroom} other {{count} bedrooms}}",
     "bedCount": "{count, plural, one {{count} bed} other {{count} beds}}",
-    "bathroomCount": "{count, plural, one {{count} bathroom} other {{count} bathrooms}}",
+    "bathroomCount": "{count, plural, =0 {No bathroom} one {{count} bathroom} other {{count} bathrooms}}",
     "shareAriaLabel": "Copy the listing link",
     "shareLinkCopied": "Link copied!",
     "shareButton": "Share",

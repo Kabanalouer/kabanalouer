@@ -934,7 +934,7 @@
     "personCount": "{count, plural, one {{count} personne} other {{count} personnes}}",
     "bedroomCount": "{count, plural, one {{count} chambre} other {{count} chambres}}",
     "bedCount": "{count, plural, one {{count} lit} other {{count} lits}}",
-    "bathroomCount": "{count, plural, one {{count} salle de bain} other {{count} salles de bain}}",
+    "bathroomCount": "{count, plural, =0 {Aucune salle de bain} one {{count} salle de bain} other {{count} salles de bain}}",
     "shareAriaLabel": "Copier le lien de la fiche",
     "shareLinkCopied": "Lien copié !",
     "shareButton": "Partager",
