@@ -9,7 +9,7 @@ const IGNORED = [
   /^Script error\.?$/i,
   /Failed to fetch|Load failed|NetworkError|network error/i,
   /AbortError|The operation was aborted/i,
-  /Loading chunk \d+ failed|ChunkLoadError/i,
+  /Loading chunk \d+ failed|ChunkLoadError|Failed to load chunk/i,
   /window\.webkit\.messageHandlers/i,
 ];
 
