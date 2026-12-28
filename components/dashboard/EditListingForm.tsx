@@ -30,6 +30,7 @@ import { safeHttpUrl } from "@/lib/safeUrl";
 import { useAutosave } from "@/lib/useAutosave";
 import { getAmenityLabels, type AmenityValue } from "@/lib/amenities-catalog";
 import { localePath } from "@/lib/localePath";
+import { locationProblem } from "@/lib/listingLocation";
 import GooglePlacePicker from "@/components/dashboard/GooglePlacePicker";
 import { formatPercent } from "@/lib/formatNumber";
 import {
@@ -181,7 +182,6 @@ export default function EditListingForm({
   importSourceUrl,
   listingNumber,
   initialCustomSlug,
-  roomsOptional = false,
 }: {
   userId: string;
   listingId: string;
@@ -204,8 +204,7 @@ export default function EditListingForm({
   // Lien Airbnb original soumis par le proprio — visible en révision admin
   // pour compléter la fiche (ex. section Chambres) avec les bonnes infos.
   importSourceUrl?: string | null;
-  // Fiche importée puis revendiquée : on n'a aucune information sur ses chambres, la
-  // section n'est pas exigée pour publier (jamais pour une annonce créée par un proprio).
+  // Plus lue : la section Chambres n'est plus exigée pour publier, quelle que soit l'origine de la fiche.
   roomsOptional?: boolean;
   // Numéro d'annonce stable (assigné à la création, jamais modifiable) et
   // lien personnalisé optionnel — voir CLAUDE.md section 9 et
@@ -291,7 +290,11 @@ export default function EditListingForm({
   const [roomsAllHavePhotos, setRoomsAllHavePhotos] = useState(false);
   const [scoreDbData, setScoreDbData] = useState({ bioFilled: false, avatarFilled: false, reviewCount: 0, recentReviewCount: 0 });
   const [scoreDbLoaded, setScoreDbLoaded] = useState(false);
-  const [locationValid, setLocationValid] = useState(!!(initialLat && initialLng));
+  // Position sur la carte ET ville officielle : un import Airbnb peut avoir une position mais une ville
+  // invalide (ex. un nom de MRC), ce que le serveur refuse à la publication.
+  const [locationValid, setLocationValid] = useState(
+    !!(initialLat && initialLng) && !locationProblem(initialCity, form.region)
+  );
   const [showPublishErrors, setShowPublishErrors] = useState(false);
   const [calendarMode, setCalendarMode] = useState<"manual" | "ical">(() => icalUrl ? "ical" : "manual");
   // État vivant du calendrier (les props ne sont lues qu'au chargement de la page).
@@ -387,7 +390,7 @@ export default function EditListingForm({
     titre: form.title.trim().length > 0,
     description: form.description.trim().length >= DESC_MIN,
     capacite: form.capacity >= 1 && form.bedrooms >= 1,
-    chambres: roomsOptional || roomsHasBeds,
+    // Chambres : jamais bloquant pour publier (décision de Simon, 2026-12-28) ; l'indicateur reste dans indicatorValid.
     equipements: form.amenities.length >= 3,
     tarifs: form.price_on_request || form.price_low >= 10,
     localisation: locationValid,
@@ -1579,7 +1582,7 @@ export default function EditListingForm({
                 initialLat={initialLat}
                 initialLng={initialLng}
                 onRegionChange={(r) => set("region", r)}
-                onSaved={(hasPos) => setLocationValid(hasPos)}
+                onSaved={(hasPos, savedCity, savedRegion) => setLocationValid(hasPos && !locationProblem(savedCity, savedRegion))}
               />
             </SectionShell>
           )}

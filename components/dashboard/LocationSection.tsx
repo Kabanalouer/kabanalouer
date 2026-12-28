@@ -46,7 +46,7 @@ function LocationForm({
   userId: string;
   initial: LocationData;
   onRegionChange: (region: string) => void;
-  onSaved?: (hasPosition: boolean) => void;
+  onSaved?: (hasPosition: boolean, city: string | null, region: string) => void;
 }) {
   const t = useTranslations("listings.location");
   const tCommon = useTranslations("common");
@@ -140,7 +140,7 @@ function LocationForm({
     } else {
       setJustSaved(true);
       setTimeout(() => setJustSaved(false), 2500);
-      onSaved?.(!!(position));
+      onSaved?.(!!(position), city || null, region);
     }
   };
 
@@ -302,7 +302,7 @@ export default function LocationSection({
   initialLat: number | null;
   initialLng: number | null;
   onRegionChange: (region: string) => void;
-  onSaved?: (hasPosition: boolean) => void;
+  onSaved?: (hasPosition: boolean, city: string | null, region: string) => void;
 }) {
   const mapLanguage = useLocale() === "en" ? "en" : "fr";
   const t = useTranslations("listings.location");
