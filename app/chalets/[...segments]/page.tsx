@@ -569,10 +569,28 @@ async function renderTwoSegments([slug, citySlug]: [string, string], isEn: boole
   const cityName = [...new Set((cityRows ?? []).map((r) => r.city as string).filter(Boolean))]
     .filter(isKnownMunicipality)
     .find((c) => slugify(c) === citySlug);
-  // Ville sans chalet publié dans cette région : même approche que l'ancien
-  // /chalets/ville/[slug] (jamais de redirection, 404 propre) — cohérent
-  // avec le repli déjà en place pour une région sans fiche active.
-  if (!cityName) notFound();
+  // Ville sans chalet publié dans cette région : si elle a des chalets publiés dans une AUTRE région
+  // (ancienne fiche mal classée, lien obsolète : Causapscal sous « Gaspésie »), 308 vers la bonne
+  // page ville (Search Console, 404 du 2026-12-28). Sinon 404 propre.
+  if (!cityName) {
+    const { data: allCityRows } = await supabase
+      .from("listings")
+      .select("city, region")
+      .eq("is_published", true)
+      .not("city", "is", null);
+    for (const row of allCityRows ?? []) {
+      const otherCity = row.city as string;
+      if (!isKnownMunicipality(otherCity) || slugify(otherCity) !== citySlug) continue;
+      const otherRegion = getRegionByDbValue(row.region as string);
+      if (!otherRegion || otherRegion.dbValue === regionConfig.dbValue) continue;
+      permanentRedirect(
+        isEn
+          ? `/en/cabins/${otherRegion.slugEn}/${slugify(otherCity)}`
+          : `/chalets/${otherRegion.slug}/${slugify(otherCity)}`
+      );
+    }
+    notFound();
+  }
 
   return <CityLandingPage region={regionConfig} cityName={cityName} theme={sp.theme} locale={locale} />;
 }
