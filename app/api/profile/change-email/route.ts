@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { getRequestLocale, t2 } from "@/lib/requestLocale";
-import { createEmailChangeToken, escapeLike, normalizeEmail } from "@/lib/emailChange";
+import { createEmailChangeToken, normalizeEmail } from "@/lib/emailChange";
 import { sendEmailChangeConfirmEmail, sendEmailChangeRequestedNoticeEmail } from "@/lib/emails/emailChange";
 
 // Première étape du changement d'adresse : envoie un lien de confirmation à la
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
-  const { data: taken } = await admin.from("users").select("id").ilike("email", escapeLike(newEmail)).neq("id", user.id).limit(1);
+  const { data: taken } = await admin.from("users").select("id").eq("email", newEmail).neq("id", user.id).limit(1);
   if (taken && taken.length > 0) {
     return NextResponse.json({ error: t2(locale, "Cette adresse est déjà utilisée par un autre compte.", "This address is already used by another account.") }, { status: 409 });
   }

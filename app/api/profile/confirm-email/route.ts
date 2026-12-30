@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { getRequestLocale, t2 } from "@/lib/requestLocale";
-import { escapeLike, readEmailChangeToken } from "@/lib/emailChange";
+import { readEmailChangeToken } from "@/lib/emailChange";
 import { sendEmailChangedNoticeEmail } from "@/lib/emails/emailChange";
 
 // Deuxième étape : le propriétaire, connecté, confirme depuis le lien reçu à la
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
-  const { data: taken } = await admin.from("users").select("id").ilike("email", escapeLike(claims.to)).neq("id", user.id).limit(1);
+  const { data: taken } = await admin.from("users").select("id").eq("email", claims.to).neq("id", user.id).limit(1);
   if (taken && taken.length > 0) {
     return NextResponse.json({ error: t2(locale, "Cette adresse est déjà utilisée par un autre compte.", "This address is already used by another account.") }, { status: 409 });
   }
@@ -60,9 +60,17 @@ export async function POST(request: Request) {
   }
 
   // Par prudence : les autres appareils connectés avec l'ancienne adresse sont déconnectés.
+  // Un échec ne défait pas le changement : on le journalise et on le signale à l'écran.
+  let othersSignedOut = false;
   try {
     const { data: { session } } = await supabase.auth.getSession();
-    if (session?.access_token) await admin.auth.admin.signOut(session.access_token, "others");
+    if (session?.access_token) {
+      const { error: signOutError } = await admin.auth.admin.signOut(session.access_token, "others");
+      if (signOutError) console.error("profile/confirm-email: déconnexion des autres appareils échouée", signOutError);
+      else othersSignedOut = true;
+    } else {
+      console.error("profile/confirm-email: aucune session pour déconnecter les autres appareils");
+    }
   } catch (error) {
     console.error("profile/confirm-email: déconnexion des autres appareils échouée", error);
   }
@@ -70,5 +78,5 @@ export async function POST(request: Request) {
   const { error: noticeError } = await sendEmailChangedNoticeEmail({ to: claims.from, lang, newEmail: claims.to });
   if (noticeError) console.error("profile/confirm-email: avis à l'ancienne adresse non envoyé", noticeError);
 
-  return NextResponse.json({ changed: true, email: claims.to });
+  return NextResponse.json({ changed: true, email: claims.to, othersSignedOut });
 }

@@ -8,7 +8,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 // l'adresse, pour que les antivirus qui ouvrent les liens ne la changent pas.
 
 export const EMAIL_CHANGE_TTL_MS = 24 * 60 * 60 * 1000;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// Caractères courants seulement (pas de < > " * % ni d'espace) : l'adresse finit dans un courriel HTML et dans des requêtes.
+const EMAIL_RE = /^[a-z0-9._+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
 
 export function normalizeEmail(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -62,7 +63,6 @@ export function maskEmail(email: string): string {
   return `${local[0]}…@${domain}`;
 }
 
-// ilike traite % et _ comme des jokers : une adresse peut contenir « _ ». On les échappe pour une comparaison exacte.
-export function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+export function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 }

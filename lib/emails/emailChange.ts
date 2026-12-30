@@ -1,5 +1,5 @@
 import { SITE_URL } from "@/lib/siteUrl";
-import { maskEmail } from "@/lib/emailChange";
+import { escapeHtml, maskEmail } from "@/lib/emailChange";
 import { renderEmail } from "./renderEmail";
 import { sendEmail } from "./send";
 
@@ -54,7 +54,7 @@ export async function sendEmailChangedNoticeEmail({
   newEmail: string;
 }): Promise<{ error: Error | null }> {
   const fr = lang === "fr";
-  const masked = maskEmail(newEmail);
+  const masked = escapeHtml(maskEmail(newEmail));
   const html = renderEmail({
     lang,
     heading: fr ? "L'adresse de ton compte a changé" : "Your account email address changed",
@@ -89,7 +89,7 @@ export async function sendEmailChangeRequestedNoticeEmail({
   newEmail: string;
 }): Promise<{ error: Error | null }> {
   const fr = lang === "fr";
-  const masked = maskEmail(newEmail);
+  const masked = escapeHtml(maskEmail(newEmail));
   const html = renderEmail({
     lang,
     heading: fr ? "Demande de changement d'adresse" : "Email address change requested",

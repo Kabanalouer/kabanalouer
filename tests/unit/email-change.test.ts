@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEmailChangeToken, readEmailChangeToken, normalizeEmail, maskEmail, EMAIL_CHANGE_TTL_MS } from "@/lib/emailChange";
+import { createEmailChangeToken, readEmailChangeToken, normalizeEmail, maskEmail, escapeHtml, EMAIL_CHANGE_TTL_MS } from "@/lib/emailChange";
 
 // Changement d'adresse courriel : jeton signé (signature, expiration, falsification), validation et masquage. Fichier lu : lib/emailChange.ts.
 process.env.SUPABASE_SERVICE_ROLE_KEY = "cle-de-test";
@@ -36,8 +36,13 @@ test("l'ancienne adresse ne voit que le début de la nouvelle", () => {
   assert.equal(maskEmail("jean.tremblay@gmail.com"), "j…@gmail.com");
 });
 
-test("les jokers de ilike sont échappés", async () => {
-  const { escapeLike } = await import("@/lib/emailChange");
-  assert.equal(escapeLike("jean_tremblay@x.ca"), "jean\\_tremblay@x.ca");
-  assert.equal(escapeLike("a%b@x.ca"), "a\\%b@x.ca");
+test("adresses : caractères dangereux refusés", () => {
+  for (const bad of ["a*@x.ca", "a%@x.ca", "<b>@x.ca", "a@x<y>.ca", 'a"b@x.ca', "a b@x.ca", "a@x.ca>"]) {
+    assert.equal(normalizeEmail(bad), null, bad);
+  }
+  assert.equal(normalizeEmail("jean_tremblay+kbl@sous-domaine.exemple.ca"), "jean_tremblay+kbl@sous-domaine.exemple.ca");
+});
+
+test("escapeHtml neutralise le HTML", () => {
+  assert.equal(escapeHtml('<a href="x">&</a>'), "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;");
 });
