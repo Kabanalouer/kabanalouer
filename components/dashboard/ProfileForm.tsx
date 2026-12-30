@@ -509,7 +509,7 @@ export default function ProfileForm({
 
   // ── Changement d'adresse courriel ────────────────────────────────────────────
   // Deux étapes : un lien est envoyé à la nouvelle adresse (/api/profile/change-email),
-  // puis le clic sur « Confirmer » depuis ce lien (?email_token=) change l'adresse
+  // puis le clic sur « Confirmer » depuis ce lien (#email_token=) change l'adresse
   // (/api/profile/confirm-email). L'adresse ne change qu'à cette 2ᵉ étape.
   const [emailEditing, setEmailEditing] = useState(false);
   const [newEmail, setNewEmail] = useState("");
@@ -521,8 +521,11 @@ export default function ProfileForm({
   const shownEmail = emailChanged || email;
 
   useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get("email_token");
+    // Le jeton est dans le fragment (#email_token=…) : il n'est jamais envoyé au serveur ni aux
+    // statistiques. On le retire de l'adresse dès qu'il est lu.
+    const token = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("email_token");
     if (!token) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
     const id = requestAnimationFrame(() => setEmailToken(token));
     return () => cancelAnimationFrame(id);
   }, []);
@@ -567,7 +570,6 @@ export default function ProfileForm({
       }
       setEmailChanged(data.email);
       setEmailToken("");
-      window.history.replaceState(null, "", window.location.pathname);
       await supabase.auth.refreshSession();
       router.refresh();
     } catch {

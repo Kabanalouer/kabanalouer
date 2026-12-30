@@ -61,3 +61,8 @@ export function maskEmail(email: string): string {
   if (!local || !domain) return email;
   return `${local[0]}…@${domain}`;
 }
+
+// ilike traite % et _ comme des jokers : une adresse peut contenir « _ ». On les échappe pour une comparaison exacte.
+export function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}

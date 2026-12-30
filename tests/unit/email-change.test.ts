@@ -35,3 +35,9 @@ test("adresses : normalisation et refus", () => {
 test("l'ancienne adresse ne voit que le début de la nouvelle", () => {
   assert.equal(maskEmail("jean.tremblay@gmail.com"), "j…@gmail.com");
 });
+
+test("les jokers de ilike sont échappés", async () => {
+  const { escapeLike } = await import("@/lib/emailChange");
+  assert.equal(escapeLike("jean_tremblay@x.ca"), "jean\\_tremblay@x.ca");
+  assert.equal(escapeLike("a%b@x.ca"), "a\\%b@x.ca");
+});

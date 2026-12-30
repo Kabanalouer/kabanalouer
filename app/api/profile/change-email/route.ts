@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { getRequestLocale, t2 } from "@/lib/requestLocale";
-import { createEmailChangeToken, normalizeEmail } from "@/lib/emailChange";
-import { sendEmailChangeConfirmEmail } from "@/lib/emails/emailChange";
+import { createEmailChangeToken, escapeLike, normalizeEmail } from "@/lib/emailChange";
+import { sendEmailChangeConfirmEmail, sendEmailChangeRequestedNoticeEmail } from "@/lib/emails/emailChange";
 
 // Première étape du changement d'adresse : envoie un lien de confirmation à la
 // NOUVELLE adresse. Rien ne change tant que le lien n'est pas confirmé
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
-  const { data: taken } = await admin.from("users").select("id").ilike("email", newEmail).neq("id", user.id).limit(1);
+  const { data: taken } = await admin.from("users").select("id").ilike("email", escapeLike(newEmail)).neq("id", user.id).limit(1);
   if (taken && taken.length > 0) {
     return NextResponse.json({ error: t2(locale, "Cette adresse est déjà utilisée par un autre compte.", "This address is already used by another account.") }, { status: 409 });
   }
@@ -61,5 +61,8 @@ export async function POST(request: Request) {
     console.error("profile/change-email: envoi du courriel échoué", error);
     return NextResponse.json({ error: t2(locale, "Impossible d'envoyer le courriel de confirmation.", "Could not send the confirmation email.") }, { status: 500 });
   }
+  // Avertit l'adresse actuelle dès la demande (pas seulement après le changement).
+  const { error: noticeError } = await sendEmailChangeRequestedNoticeEmail({ to: currentEmail, lang, newEmail });
+  if (noticeError) console.error("profile/change-email: avis à l'adresse actuelle non envoyé", noticeError);
   return NextResponse.json({ sent: true });
 }

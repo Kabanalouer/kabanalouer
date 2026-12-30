@@ -20,7 +20,7 @@ export async function sendEmailChangeConfirmEmail({
   lang: Lang;
   token: string;
 }): Promise<{ error: Error | null }> {
-  const url = `${SITE_URL}${lang === "en" ? "/en" : ""}/dashboard/profile?email_token=${encodeURIComponent(token)}`;
+  const url = `${SITE_URL}${lang === "en" ? "/en" : ""}/dashboard/profile#email_token=${encodeURIComponent(token)}`;
   const fr = lang === "fr";
   const html = renderEmail({
     lang,
@@ -71,6 +71,41 @@ export async function sendEmailChangedNoticeEmail({
     from: FROM,
     to: [to],
     subject: fr ? "L'adresse de ton compte Kabanalouer a changé" : "Your Kabanalouer account email address changed",
+    html,
+    replyTo: "info@kabanalouer.ca",
+  });
+  return { error: error ? new Error(error.message) : null };
+}
+
+// Avis envoyé à l'ANCIENNE adresse dès la DEMANDE (avant toute confirmation) :
+// si le compte est utilisé par quelqu'un d'autre, le vrai propriétaire peut réagir.
+export async function sendEmailChangeRequestedNoticeEmail({
+  to,
+  lang,
+  newEmail,
+}: {
+  to: string;
+  lang: Lang;
+  newEmail: string;
+}): Promise<{ error: Error | null }> {
+  const fr = lang === "fr";
+  const masked = maskEmail(newEmail);
+  const html = renderEmail({
+    lang,
+    heading: fr ? "Demande de changement d'adresse" : "Email address change requested",
+    body: fr
+      ? `Quelqu'un a demandé de remplacer l'adresse de ton compte Kabanalouer par ${masked}. Rien n'a changé pour l'instant : le changement n'aura lieu que si la nouvelle adresse est confirmée dans les 24 heures.`
+      : `Someone asked to replace your Kabanalouer account address with ${masked}. Nothing has changed yet: the change only happens if the new address is confirmed within 24 hours.`,
+    buttonLabel: fr ? "Ce n'était pas moi" : "This wasn't me",
+    buttonUrl: "mailto:info@kabanalouer.ca",
+    footerNote: fr
+      ? "Si c'est toi, tu n'as rien à faire ici. Sinon, écris-nous tout de suite en répondant à ce courriel."
+      : "If this was you, there's nothing to do here. If not, write to us right away by replying to this email.",
+  });
+  const { error } = await sendEmail({
+    from: FROM,
+    to: [to],
+    subject: fr ? "Demande de changement d'adresse sur ton compte Kabanalouer" : "Email address change requested on your Kabanalouer account",
     html,
     replyTo: "info@kabanalouer.ca",
   });

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { getRequestLocale, t2 } from "@/lib/requestLocale";
-import { readEmailChangeToken } from "@/lib/emailChange";
+import { escapeLike, readEmailChangeToken } from "@/lib/emailChange";
 import { sendEmailChangedNoticeEmail } from "@/lib/emails/emailChange";
 
 // Deuxième étape : le propriétaire, connecté, confirme depuis le lien reçu à la
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
-  const { data: taken } = await admin.from("users").select("id").ilike("email", claims.to).neq("id", user.id).limit(1);
+  const { data: taken } = await admin.from("users").select("id").ilike("email", escapeLike(claims.to)).neq("id", user.id).limit(1);
   if (taken && taken.length > 0) {
     return NextResponse.json({ error: t2(locale, "Cette adresse est déjà utilisée par un autre compte.", "This address is already used by another account.") }, { status: 409 });
   }
@@ -57,6 +57,14 @@ export async function POST(request: Request) {
     console.error("profile/confirm-email: échec de la mise à jour du profil, retour arrière", profileError);
     await admin.auth.admin.updateUserById(user.id, { email: claims.from, email_confirm: true });
     return NextResponse.json({ error: t2(locale, "Impossible de changer l'adresse pour l'instant.", "Could not change the address right now.") }, { status: 500 });
+  }
+
+  // Par prudence : les autres appareils connectés avec l'ancienne adresse sont déconnectés.
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.access_token) await admin.auth.admin.signOut(session.access_token, "others");
+  } catch (error) {
+    console.error("profile/confirm-email: déconnexion des autres appareils échouée", error);
   }
 
   const { error: noticeError } = await sendEmailChangedNoticeEmail({ to: claims.from, lang, newEmail: claims.to });
