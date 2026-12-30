@@ -507,6 +507,76 @@ export default function ProfileForm({
     setTimeout(() => setPwdSaved(false), 2500);
   };
 
+  // ── Changement d'adresse courriel ────────────────────────────────────────────
+  // Deux étapes : un lien est envoyé à la nouvelle adresse (/api/profile/change-email),
+  // puis le clic sur « Confirmer » depuis ce lien (?email_token=) change l'adresse
+  // (/api/profile/confirm-email). L'adresse ne change qu'à cette 2ᵉ étape.
+  const [emailEditing, setEmailEditing] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailSentTo, setEmailSentTo] = useState("");
+  const [emailChangeError, setEmailChangeError] = useState("");
+  const [emailToken, setEmailToken] = useState("");
+  const [emailChanged, setEmailChanged] = useState("");
+  const shownEmail = emailChanged || email;
+
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("email_token");
+    if (!token) return;
+    const id = requestAnimationFrame(() => setEmailToken(token));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  const requestEmailChange = async () => {
+    setEmailBusy(true);
+    setEmailChangeError("");
+    try {
+      const res = await fetch("/api/profile/change-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: newEmail }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setEmailChangeError(data.error ?? t("emailChangeError"));
+        return;
+      }
+      setEmailSentTo(newEmail.trim().toLowerCase());
+      setEmailEditing(false);
+      setNewEmail("");
+    } catch {
+      setEmailChangeError(t("emailChangeError"));
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
+  const confirmEmailChange = async () => {
+    setEmailBusy(true);
+    setEmailChangeError("");
+    try {
+      const res = await fetch("/api/profile/confirm-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: emailToken }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; email?: string };
+      if (!res.ok || !data.email) {
+        setEmailChangeError(data.error ?? t("emailChangeError"));
+        return;
+      }
+      setEmailChanged(data.email);
+      setEmailToken("");
+      window.history.replaceState(null, "", window.location.pathname);
+      await supabase.auth.refreshSession();
+      router.refresh();
+    } catch {
+      setEmailChangeError(t("emailChangeError"));
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
   // ── Notifications ────────────────────────────────────────────────────────────
   // Canaux de notification des nouveaux messages et demandes de prix, lus
   // par le cron new-message-notifications. Texto affiché désactivé tant
@@ -785,11 +855,72 @@ export default function ProfileForm({
           <label className="block text-sm font-medium text-charcoal-700 mb-1.5">{t("email")}</label>
           <input
             type="email"
-            value={email}
+            value={shownEmail}
             readOnly
             className="w-full border border-[#ebebeb] rounded-xl px-4 py-2.5 text-base bg-charcoal-50 text-charcoal-400 cursor-default focus:outline-none"
           />
-          <p className="text-xs text-charcoal-400 mt-1">{t("emailReadOnly")}</p>
+          {emailChanged && (
+            <p className="text-sm text-success-700 mt-2" role="status">{t("emailChangeDone", { email: emailChanged })}</p>
+          )}
+          {emailToken && !emailChanged && (
+            <div className="mt-3 rounded-xl border border-warning-200 bg-warning-50 p-4">
+              <p className="text-sm font-semibold text-charcoal-800">{t("emailChangeConfirmTitle")}</p>
+              <p className="text-sm text-charcoal-600 mt-1">{t("emailChangeConfirmDesc")}</p>
+              <button
+                type="button"
+                onClick={confirmEmailChange}
+                disabled={emailBusy}
+                className="mt-3 bg-action text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-action-hover transition-colors disabled:opacity-50"
+              >
+                {emailBusy ? t("emailChangeSending") : t("emailChangeConfirmButton")}
+              </button>
+            </div>
+          )}
+          {emailSentTo && !emailEditing && !emailChanged && (
+            <p className="text-sm text-charcoal-600 mt-2" role="status">{t("emailChangeSent", { email: emailSentTo })}</p>
+          )}
+          {emailEditing ? (
+            <div className="mt-3 space-y-2">
+              <label className="block text-sm font-medium text-charcoal-700" htmlFor="new-email">{t("emailChangeNew")}</label>
+              <input
+                id="new-email"
+                type="email"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                autoComplete="off"
+                className={inputCls}
+              />
+              <p className="text-xs text-charcoal-400">{t("emailChangeHint")}</p>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={requestEmailChange}
+                  disabled={emailBusy || !newEmail.trim()}
+                  className="bg-action text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-action-hover transition-colors disabled:opacity-50"
+                >
+                  {emailBusy ? t("emailChangeSending") : t("emailChangeSend")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setEmailEditing(false); setNewEmail(""); setEmailChangeError(""); }}
+                  className="text-sm font-semibold text-charcoal-600 hover:text-charcoal-800"
+                >
+                  {tc("cancel")}
+                </button>
+              </div>
+            </div>
+          ) : (
+            !emailToken && (
+              <button
+                type="button"
+                onClick={() => { setEmailEditing(true); setEmailSentTo(""); }}
+                className="mt-2 text-sm font-semibold text-link hover:underline"
+              >
+                {t("emailChange")}
+              </button>
+            )
+          )}
+          <ErrorMsg msg={emailChangeError} />
         </div>
 
         <div className="flex items-center gap-3">
